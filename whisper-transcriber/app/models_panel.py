@@ -7,6 +7,7 @@ import tkinter.messagebox as messagebox
 from typing import Callable
 
 import customtkinter as ctk
+from PIL import Image, ImageDraw
 
 from .engine import clear_model_memory_cache, redownload_model
 from .models_info import (
@@ -17,6 +18,94 @@ from .models_info import (
     list_installed_models,
 )
 from .theme import COLOR, PRIMARY_BTN, SECONDARY_BTN, F, apply_appearance
+
+
+_ICON_PX = 16
+_ICON_INK = (26, 25, 23, 255)
+_ICON_ON_ACCENT = (247, 246, 243, 255)
+
+
+def _hairline(size: int) -> int:
+    return max(2, round(size / 12))
+
+
+def _draw_trash_glyph(size: int, fill: tuple[int, int, int, int]) -> Image.Image:
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    w = _hairline(size)
+    # крышка
+    draw.line(
+        [(size * 0.22, size * 0.30), (size * 0.78, size * 0.30)],
+        fill=fill,
+        width=w,
+    )
+    draw.line(
+        [(size * 0.38, size * 0.18), (size * 0.62, size * 0.18)],
+        fill=fill,
+        width=w,
+    )
+    draw.line(
+        [(size * 0.50, size * 0.18), (size * 0.50, size * 0.30)],
+        fill=fill,
+        width=max(1, w - 1),
+    )
+    # корпус
+    draw.rounded_rectangle(
+        (size * 0.28, size * 0.34, size * 0.72, size * 0.86),
+        radius=max(1, round(size / 18)),
+        outline=fill,
+        width=w,
+    )
+    # вертикали внутри
+    for x in (0.42, 0.50, 0.58):
+        draw.line(
+            [(size * x, size * 0.44), (size * x, size * 0.74)],
+            fill=fill,
+            width=max(1, w - 1),
+        )
+    return img
+
+
+def _draw_download_glyph(size: int, fill: tuple[int, int, int, int]) -> Image.Image:
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    w = _hairline(size)
+    draw.line(
+        [(size * 0.50, size * 0.16), (size * 0.50, size * 0.62)],
+        fill=fill,
+        width=w,
+    )
+    draw.line(
+        [
+            (size * 0.30, size * 0.46),
+            (size * 0.50, size * 0.66),
+            (size * 0.70, size * 0.46),
+        ],
+        fill=fill,
+        width=w,
+        joint="curve",
+    )
+    draw.line(
+        [(size * 0.22, size * 0.82), (size * 0.78, size * 0.82)],
+        fill=fill,
+        width=w,
+    )
+    return img
+
+
+def _make_panel_icon(kind: str) -> ctk.CTkImage:
+    master = _ICON_PX * 5
+    if kind == "download":
+        return ctk.CTkImage(
+            light_image=_draw_download_glyph(master, _ICON_ON_ACCENT),
+            dark_image=_draw_download_glyph(master, _ICON_INK),
+            size=(_ICON_PX, _ICON_PX),
+        )
+    return ctk.CTkImage(
+        light_image=_draw_trash_glyph(master, _ICON_INK),
+        dark_image=_draw_trash_glyph(master, _ICON_ON_ACCENT),
+        size=(_ICON_PX, _ICON_PX),
+    )
 
 
 class ModelsPanel(ctk.CTkToplevel):
@@ -44,6 +133,8 @@ class ModelsPanel(ctk.CTkToplevel):
         self._checked = False
         self._busy = False
         self._row_frames: list[ctk.CTkFrame] = []
+        self._trash_icon = _make_panel_icon("trash")
+        self._download_icon = _make_panel_icon("download")
 
         pad = {"padx": 24}
 
@@ -178,20 +269,20 @@ class ModelsPanel(ctk.CTkToplevel):
         if self._checked and (item.update_available or item.revision in {"", "unknown"}):
             ctk.CTkButton(
                 actions,
-                text="↓",
+                text="",
+                image=self._download_icon,
                 width=36,
                 height=36,
-                font=F(16),
                 command=lambda n=item.name: self._confirm_and_update([n]),
                 **PRIMARY_BTN,
             ).pack(side="left", padx=(0, 6))
 
         ctk.CTkButton(
             actions,
-            text="⌫",
+            text="",
+            image=self._trash_icon,
             width=36,
             height=36,
-            font=F(14),
             command=lambda n=item.name: self._delete_model(n),
             **SECONDARY_BTN,
         ).pack(side="left")

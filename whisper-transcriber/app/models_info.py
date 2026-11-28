@@ -73,8 +73,8 @@ def hf_repo_for(name: str) -> str:
 
 def short_revision(rev: str) -> str:
     rev = (rev or "").strip()
-    if not rev:
-        return "—"
+    if not rev or rev == "unknown":
+        return "неизвестна"
     return rev[:7]
 
 
@@ -154,7 +154,7 @@ def save_registry(data: dict[str, dict]) -> None:
 
 
 def record_installed_revision(name: str, revision: str, *, repo: str | None = None) -> None:
-    if not name or not revision:
+    if not name or not revision or revision == "unknown":
         return
     data = load_registry()
     data[name] = {
@@ -165,12 +165,66 @@ def record_installed_revision(name: str, revision: str, *, repo: str | None = No
     save_registry(data)
 
 
+def hf_cache_dir_for(name: str) -> Path | None:
+    """Каталог Hugging Face hub cache для модели внутри whisper-models/."""
+    root = models_dir()
+    folder = "models--" + hf_repo_for(name).replace("/", "--")
+    direct = root / folder
+    if direct.is_dir():
+        return direct
+    # иногда hub кладёт вложенно
+    nested = root / "hub" / folder
+    if nested.is_dir():
+        return nested
+    if root.exists():
+        for path in root.rglob(folder):
+            if path.is_dir():
+                return path
+    return None
+
+
+def read_disk_revision(name: str) -> str:
+    """SHA из локального HF cache (refs/main или имя snapshots/<sha>)."""
+    cache = hf_cache_dir_for(name)
+    if cache is None:
+        return ""
+
+    for ref_name in ("main", "master"):
+        ref_path = cache / "refs" / ref_name
+        if ref_path.is_file():
+            try:
+                rev = ref_path.read_text(encoding="utf-8").strip()
+            except OSError:
+                rev = ""
+            if rev and rev != "unknown":
+                return rev
+
+    snapshots = cache / "snapshots"
+    if snapshots.is_dir():
+        dirs = [p for p in snapshots.iterdir() if p.is_dir() and not p.name.startswith(".")]
+        if dirs:
+            dirs.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+            rev = dirs[0].name.strip()
+            if rev and rev != "unknown":
+                return rev
+    return ""
+
+
 def local_revision(name: str) -> str:
     entry = load_registry().get(name) or {}
     rev = str(entry.get("revision") or "").strip()
-    if rev:
+    if rev and rev != "unknown":
         return rev
-    # Миграция: модель на диске без записи — помечаем как unknown до следующей загрузки
+
+    # Миграция: модель скачана до реестра версий — читаем SHA с диска
+    disk = read_disk_revision(name)
+    if disk:
+        try:
+            record_installed_revision(name, disk)
+        except OSError:
+            pass
+        return disk
+
     if is_model_cached(name):
         return "unknown"
     return ""
