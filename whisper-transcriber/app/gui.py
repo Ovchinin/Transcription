@@ -268,9 +268,11 @@ class WhisperApp(ctk.CTk):
         )
 
         # —— Form ——
+        # Колонки: подпись | растягиваемое поле | кнопки справа на одной линии
         form = ctk.CTkFrame(self, fg_color="transparent")
         form.grid(row=1, column=0, sticky="ew", padx=40, pady=(18, 4))
         form.grid_columnconfigure(1, weight=1)
+        form.grid_columnconfigure(2, weight=0, minsize=168)
 
         def _label(row: int, text: str) -> None:
             ctk.CTkLabel(
@@ -279,10 +281,10 @@ class WhisperApp(ctk.CTk):
                 font=F(12),
                 text_color=COLOR["muted"],
                 anchor="w",
-                width=64,
+                width=88,
             ).grid(row=row, column=0, sticky="nw", padx=(0, 14), pady=(10, 0))
 
-        _label(0, "Файл")
+        _label(0, "Источник")
         self.source_var = tk.StringVar(value="Файл не выбран")
         ctk.CTkEntry(
             form,
@@ -305,9 +307,9 @@ class WhisperApp(ctk.CTk):
             command=self._pick_source,
             **SECONDARY_BTN,
         )
-        self.pick_source_btn.grid(row=0, column=2, padx=(10, 0), pady=6)
+        self.pick_source_btn.grid(row=0, column=2, padx=(10, 0), pady=6, sticky="e")
 
-        _label(1, "Папка")
+        _label(1, "Результат")
         self.output_var = tk.StringVar(value=self.settings.output_dir)
         ctk.CTkEntry(
             form,
@@ -329,7 +331,7 @@ class WhisperApp(ctk.CTk):
             command=self._pick_output,
             **SECONDARY_BTN,
         )
-        self.pick_output_btn.grid(row=1, column=2, padx=(10, 0), pady=(6, 0))
+        self.pick_output_btn.grid(row=1, column=2, padx=(10, 0), pady=(6, 0), sticky="e")
 
         ctk.CTkLabel(
             form,
@@ -402,7 +404,7 @@ class WhisperApp(ctk.CTk):
             command=self._open_installed_models,
             **SECONDARY_BTN,
         )
-        self.installed_models_btn.grid(row=3, column=2, padx=(10, 0), pady=6)
+        self.installed_models_btn.grid(row=3, column=2, padx=(10, 0), pady=6, sticky="e")
         self._models_panel: ModelsPanel | None = None
         self._models_bg_status: str | None = None
         # Один обработчик снаружи — без add="+" на каждый open (иначе копится)
@@ -1063,7 +1065,7 @@ class WhisperApp(ctk.CTk):
 
     def _start(self) -> None:
         if not self.source_path or not self.source_path.exists():
-            messagebox.showwarning("Файл", "Сначала выберите видео или аудиофайл.")
+            messagebox.showwarning("Источник", "Сначала выберите видео или аудиофайл.")
             return
 
         self._persist_form_settings()
@@ -1071,7 +1073,7 @@ class WhisperApp(ctk.CTk):
         try:
             out.mkdir(parents=True, exist_ok=True)
         except OSError as exc:
-            messagebox.showerror("Папка", f"Не удалось создать папку вывода:\n{exc}")
+            messagebox.showerror("Результат", f"Не удалось создать папку вывода:\n{exc}")
             return
 
         status = check_dependencies()
