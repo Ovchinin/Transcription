@@ -268,11 +268,11 @@ class WhisperApp(ctk.CTk):
         )
 
         # —— Form ——
-        # Колонки: подпись | растягиваемое поле | кнопки справа на одной линии
+        # Колонки: подпись | строка (поле + кнопка). Кнопки справа на одной линии,
+        # поля Источник/Результат тянутся до своей кнопки (без общей широкой col=2).
         form = ctk.CTkFrame(self, fg_color="transparent")
         form.grid(row=1, column=0, sticky="ew", padx=40, pady=(18, 4))
         form.grid_columnconfigure(1, weight=1)
-        form.grid_columnconfigure(2, weight=0, minsize=168)
 
         def _label(row: int, text: str) -> None:
             ctk.CTkLabel(
@@ -284,10 +284,17 @@ class WhisperApp(ctk.CTk):
                 width=88,
             ).grid(row=row, column=0, sticky="nw", padx=(0, 14), pady=(10, 0))
 
+        def _row_host(row: int, *, pady) -> ctk.CTkFrame:
+            host = ctk.CTkFrame(form, fg_color="transparent")
+            host.grid(row=row, column=1, sticky="ew", pady=pady)
+            return host
+
         _label(0, "Источник")
         self.source_var = tk.StringVar(value="Файл не выбран")
-        ctk.CTkEntry(
-            form,
+        self.source_row = _row_host(0, pady=6)
+        self.source_row.grid_columnconfigure(0, weight=1)
+        self.source_entry = ctk.CTkEntry(
+            self.source_row,
             textvariable=self.source_var,
             state="readonly",
             font=F(13),
@@ -297,9 +304,11 @@ class WhisperApp(ctk.CTk):
             text_color=COLOR["ink"],
             corner_radius=8,
             height=36,
-        ).grid(row=0, column=1, sticky="ew", pady=6)
+            width=400,
+        )
+        self.source_entry.grid(row=0, column=0, sticky="ew")
         self.pick_source_btn = ctk.CTkButton(
-            form,
+            self.source_row,
             text="Выбрать",
             width=104,
             height=36,
@@ -307,12 +316,14 @@ class WhisperApp(ctk.CTk):
             command=self._pick_source,
             **SECONDARY_BTN,
         )
-        self.pick_source_btn.grid(row=0, column=2, padx=(10, 0), pady=6, sticky="e")
+        self.pick_source_btn.grid(row=0, column=1, padx=(10, 0))
 
         _label(1, "Результат")
         self.output_var = tk.StringVar(value=self.settings.output_dir)
-        ctk.CTkEntry(
-            form,
+        self.output_row = _row_host(1, pady=(6, 0))
+        self.output_row.grid_columnconfigure(0, weight=1)
+        self.output_entry = ctk.CTkEntry(
+            self.output_row,
             textvariable=self.output_var,
             font=F(13),
             fg_color=COLOR["surface"],
@@ -321,9 +332,11 @@ class WhisperApp(ctk.CTk):
             text_color=COLOR["ink"],
             corner_radius=8,
             height=36,
-        ).grid(row=1, column=1, sticky="ew", pady=(6, 0))
+            width=400,
+        )
+        self.output_entry.grid(row=0, column=0, sticky="ew")
         self.pick_output_btn = ctk.CTkButton(
-            form,
+            self.output_row,
             text="Куда",
             width=104,
             height=36,
@@ -331,7 +344,20 @@ class WhisperApp(ctk.CTk):
             command=self._pick_output,
             **SECONDARY_BTN,
         )
-        self.pick_output_btn.grid(row=1, column=2, padx=(10, 0), pady=(6, 0), sticky="e")
+        self.pick_output_btn.grid(row=0, column=1, padx=(10, 0))
+
+        self._path_width_pairs = (
+            (self.source_row, self.source_entry, self.pick_source_btn),
+            (self.output_row, self.output_entry, self.pick_output_btn),
+        )
+        self._path_entry_widths: dict[int, int] = {}
+        self._path_width_job: str | None = None
+        form.bind("<Configure>", self._schedule_path_entry_widths, add="+")
+        self.bind("<Configure>", self._schedule_path_entry_widths, add="+")
+        self.source_row.bind("<Configure>", self._schedule_path_entry_widths, add="+")
+        self.output_row.bind("<Configure>", self._schedule_path_entry_widths, add="+")
+        self.after(80, self._sync_path_entry_widths)
+        self.after(250, self._sync_path_entry_widths)
 
         ctk.CTkLabel(
             form,
@@ -341,7 +367,7 @@ class WhisperApp(ctk.CTk):
             anchor="w",
             justify="left",
             wraplength=560,
-        ).grid(row=2, column=1, columnspan=2, sticky="w", pady=(4, 2))
+        ).grid(row=2, column=1, sticky="w", pady=(4, 2))
 
         _label(3, "Модель")
         initial_model = self.settings.model_size if self.settings.model_size in MODEL_CHOICES else "small"
@@ -353,9 +379,12 @@ class WhisperApp(ctk.CTk):
         self._model_menu_armed = False
         self._model_menu_ignore_until = 0.0
         self._model_field_width = 340
+
+        self.model_row = _row_host(3, pady=6)
+        self.model_row.grid_columnconfigure(1, weight=1)
         # Одно поле: текст слева, шеврон у правого края без отдельной заливки
         self.model_field = ctk.CTkFrame(
-            form,
+            self.model_row,
             width=self._model_field_width,
             height=36,
             fg_color=COLOR["surface"],
@@ -363,7 +392,7 @@ class WhisperApp(ctk.CTk):
             border_color=COLOR["entry_border"],
             corner_radius=8,
         )
-        self.model_field.grid(row=3, column=1, sticky="w", pady=6)
+        self.model_field.grid(row=0, column=0, sticky="w")
         self.model_field.grid_propagate(False)
         self.model_field.grid_columnconfigure(0, weight=1)
         self.model_field.grid_rowconfigure(0, weight=1)
@@ -395,8 +424,12 @@ class WhisperApp(ctk.CTk):
         self.model_chevron_btn.grid(row=0, column=1, sticky="e", padx=(0, 6), pady=1)
         self.model_field.bind("<ButtonRelease-1>", self._on_model_field_click)
 
+        ctk.CTkFrame(self.model_row, fg_color="transparent", height=1).grid(
+            row=0, column=1, sticky="ew"
+        )
+
         self.installed_models_btn = ctk.CTkButton(
-            form,
+            self.model_row,
             text="Установленные модели",
             width=168,
             height=36,
@@ -404,7 +437,7 @@ class WhisperApp(ctk.CTk):
             command=self._open_installed_models,
             **SECONDARY_BTN,
         )
-        self.installed_models_btn.grid(row=3, column=2, padx=(10, 0), pady=6, sticky="e")
+        self.installed_models_btn.grid(row=0, column=2, padx=(10, 0))
         self._models_panel: ModelsPanel | None = None
         self._models_bg_status: str | None = None
         # Один обработчик снаружи — без add="+" на каждый open (иначе копится)
@@ -419,7 +452,7 @@ class WhisperApp(ctk.CTk):
             justify="left",
             wraplength=580,
         )
-        self.model_hint.grid(row=4, column=1, columnspan=2, sticky="w", pady=(0, 2))
+        self.model_hint.grid(row=4, column=1, sticky="w", pady=(0, 2))
 
         self._models_info_expanded = False
         self.models_toggle_btn = ctk.CTkButton(
@@ -431,7 +464,7 @@ class WhisperApp(ctk.CTk):
             command=self._toggle_models_info,
             **GHOST_BTN,
         )
-        self.models_toggle_btn.grid(row=5, column=1, columnspan=2, sticky="w", pady=(2, 2))
+        self.models_toggle_btn.grid(row=5, column=1, sticky="w", pady=(2, 2))
 
         self.models_legend = ctk.CTkLabel(
             form,
@@ -462,11 +495,10 @@ class WhisperApp(ctk.CTk):
             checkbox_height=14,
             corner_radius=3,
             height=22,
-        ).grid(row=7, column=1, columnspan=2, sticky="w", pady=(12, 4))
+        ).grid(row=7, column=1, sticky="w", pady=(12, 4))
 
         actions = ctk.CTkFrame(form, fg_color="transparent")
-        actions.grid(row=8, column=0, columnspan=3, sticky="e", pady=(16, 4))
-
+        actions.grid(row=8, column=0, columnspan=2, sticky="e", pady=(16, 4))
         self.install_btn = ctk.CTkButton(
             actions,
             text="Установить Whisper",
@@ -671,6 +703,39 @@ class WhisperApp(ctk.CTk):
                 on_leave(None)
         except Exception:
             pass
+
+    def _schedule_path_entry_widths(self, _event: tk.Event | None = None) -> None:
+        if self._path_width_job is not None:
+            try:
+                self.after_cancel(self._path_width_job)
+            except Exception:
+                pass
+        self._path_width_job = self.after_idle(self._sync_path_entry_widths)
+
+    def _sync_path_entry_widths(self) -> None:
+        """Подогнать поля Источник/Результат до кнопки в той же строке."""
+        self._path_width_job = None
+        pairs = getattr(self, "_path_width_pairs", None)
+        if not pairs:
+            return
+        for host, entry, btn in pairs:
+            try:
+                host.update_idletasks()
+                host_w = int(host.winfo_width())
+                btn_w = int(btn.winfo_width()) or 104
+                if host_w < 80:
+                    continue
+                target = max(180, host_w - btn_w - 10 - 2)
+            except Exception:
+                continue
+            prev = self._path_entry_widths.get(id(entry), 0)
+            if abs(target - prev) < 4:
+                continue
+            self._path_entry_widths[id(entry)] = target
+            try:
+                entry.configure(width=target)
+            except Exception:
+                pass
 
     def _pick_source(self) -> None:
         path = filedialog.askopenfilename(title="Выберите видео или аудио", filetypes=VIDEO_TYPES)
@@ -928,7 +993,7 @@ class WhisperApp(ctk.CTk):
         self._models_info_expanded = not self._models_info_expanded
         if self._models_info_expanded:
             self.models_toggle_btn.configure(text="Скрыть сведения о моделях")
-            self.models_legend.grid(row=6, column=1, columnspan=2, sticky="w", pady=(0, 6))
+            self.models_legend.grid(row=6, column=1, sticky="w", pady=(0, 6))
         else:
             self.models_toggle_btn.configure(text="Больше о моделях")
             self.models_legend.grid_remove()
