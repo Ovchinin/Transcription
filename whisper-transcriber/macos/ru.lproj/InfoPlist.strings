@@ -1,3 +1,0 @@
-/* Локализация бандла: Cocoa-диалоги Open/Save берут язык приложения */
-CFBundleDisplayName = "Транскрибация";
-CFBundleName = "Транскрибация";

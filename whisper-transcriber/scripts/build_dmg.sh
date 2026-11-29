@@ -22,11 +22,6 @@ cp "${ROOT}/macos/Info.plist" "${APP_DIR}/Contents/Info.plist"
 cp "${ROOT}/macos/Transkribaciya" "${APP_DIR}/Contents/MacOS/Transkribaciya"
 chmod +x "${APP_DIR}/Contents/MacOS/Transkribaciya"
 
-# Русская локаль бандла — кнопки системных диалогов Open/Save
-mkdir -p "${APP_DIR}/Contents/Resources/ru.lproj"
-cp "${ROOT}/macos/ru.lproj/InfoPlist.strings" \
-  "${APP_DIR}/Contents/Resources/ru.lproj/InfoPlist.strings"
-
 # Исходники приложения внутрь бандла
 mkdir -p "${APP_DIR}/Contents/Resources/app_src"
 rsync -a --delete \

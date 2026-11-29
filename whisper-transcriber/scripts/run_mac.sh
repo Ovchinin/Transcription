@@ -5,10 +5,6 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-export LANG="ru_RU.UTF-8"
-export LC_ALL="ru_RU.UTF-8"
-export LC_MESSAGES="ru_RU.UTF-8"
-
 PYTHON_BIN="${PYTHON_BIN:-}"
 if [[ -z "$PYTHON_BIN" ]]; then
   if command -v python3 >/dev/null 2>&1; then

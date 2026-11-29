@@ -14,15 +14,7 @@ RESOURCES="${ROOT}/Resources"
 APP_SRC="${RESOURCES}/app_src"
 
 export PYTHONUTF8=1
-# Жёстко русский: системные Open/Save (Cancel/Open/Save) иначе идут на языке macOS
-export LANG="ru_RU.UTF-8"
-export LC_ALL="ru_RU.UTF-8"
-export LC_MESSAGES="ru_RU.UTF-8"
-# Предпочитаемый язык именно этого .app (Cocoa NSOpenPanel / NSSavePanel)
-if command -v defaults >/dev/null 2>&1; then
-  defaults write io.ovchinin.transkribaciya AppleLanguages -array ru-RU ru >/dev/null 2>&1 || true
-  defaults write io.ovchinin.transkribaciya AppleLocale -string ru_RU >/dev/null 2>&1 || true
-fi
+export LANG="${LANG:-ru_RU.UTF-8}"
 
 log_launcher() {
   echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $*" >>"${LOG_DIR}/launcher.log"

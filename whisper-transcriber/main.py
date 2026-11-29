@@ -4,23 +4,8 @@
 from __future__ import annotations
 
 import argparse
-import locale
-import os
 import sys
 from pathlib import Path
-
-
-def _ensure_russian_locale() -> None:
-    """Чтобы Cocoa/Tk диалоги Open·Save показывали русские Cancel/Open/Save."""
-    os.environ["LANG"] = "ru_RU.UTF-8"
-    os.environ["LC_ALL"] = "ru_RU.UTF-8"
-    os.environ["LC_MESSAGES"] = "ru_RU.UTF-8"
-    for name in ("ru_RU.UTF-8", "ru_RU.utf8", "ru_RU"):
-        try:
-            locale.setlocale(locale.LC_ALL, name)
-            break
-        except locale.Error:
-            continue
 
 
 def _ensure_path() -> None:
@@ -30,7 +15,6 @@ def _ensure_path() -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    _ensure_russian_locale()
     _ensure_path()
     parser = argparse.ArgumentParser(description="Транскрибация видео в текст через Whisper")
     parser.add_argument("--cli", action="store_true", help="Запуск без GUI")
