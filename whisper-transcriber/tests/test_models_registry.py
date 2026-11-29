@@ -73,6 +73,41 @@ class ModelsRegistryTests(unittest.TestCase):
         item2 = mi.InstalledModel(name="small", revision="aaa", remote_revision="aaa", size_gb=0.5)
         self.assertFalse(item2.update_available)
 
+    def test_promote_staged_model_keeps_old_until_ready(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with mock.patch.object(mi, "models_dir", return_value=root):
+                folder = mi.hf_cache_folder_name("tiny")
+                live = root / folder
+                (live / "snapshots" / "oldrev").mkdir(parents=True)
+                (live / "snapshots" / "oldrev" / "model.bin").write_bytes(b"o" * 2_000_000)
+
+                staging = root / ".update-staging-tiny"
+                staged = staging / folder
+                (staged / "snapshots" / "newrev").mkdir(parents=True)
+                (staged / "snapshots" / "newrev" / "model.bin").write_bytes(b"n" * 2_000_000)
+
+                promoted = mi.promote_staged_model("tiny", staging)
+                self.assertEqual(promoted, live)
+                self.assertTrue((live / "snapshots" / "newrev" / "model.bin").exists())
+                self.assertFalse((live / "snapshots" / "oldrev").exists())
+                self.assertFalse((root / f"{folder}.bak").exists())
+
+    def test_promote_staged_model_aborts_if_incomplete(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with mock.patch.object(mi, "models_dir", return_value=root):
+                folder = mi.hf_cache_folder_name("tiny")
+                live = root / folder
+                (live / "snapshots" / "oldrev").mkdir(parents=True)
+                (live / "snapshots" / "oldrev" / "model.bin").write_bytes(b"o" * 2_000_000)
+
+                staging = root / ".update-staging-tiny"
+                staging.mkdir()
+                with self.assertRaises(RuntimeError):
+                    mi.promote_staged_model("tiny", staging)
+                self.assertTrue((live / "snapshots" / "oldrev" / "model.bin").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

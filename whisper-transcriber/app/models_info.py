@@ -165,22 +165,87 @@ def record_installed_revision(name: str, revision: str, *, repo: str | None = No
     save_registry(data)
 
 
-def hf_cache_dir_for(name: str) -> Path | None:
-    """Каталог Hugging Face hub cache для модели внутри whisper-models/."""
-    root = models_dir()
-    folder = "models--" + hf_repo_for(name).replace("/", "--")
-    direct = root / folder
+def hf_cache_folder_name(name: str) -> str:
+    return "models--" + hf_repo_for(name).replace("/", "--")
+
+
+def find_hf_cache(name: str, root: Path | None = None) -> Path | None:
+    """Каталог Hugging Face hub cache для модели внутри root (по умолчанию whisper-models/)."""
+    base = root if root is not None else models_dir()
+    folder = hf_cache_folder_name(name)
+    direct = base / folder
     if direct.is_dir():
         return direct
-    # иногда hub кладёт вложенно
-    nested = root / "hub" / folder
+    nested = base / "hub" / folder
     if nested.is_dir():
         return nested
-    if root.exists():
-        for path in root.rglob(folder):
+    if base.exists():
+        for path in base.rglob(folder):
             if path.is_dir():
                 return path
     return None
+
+
+def hf_cache_dir_for(name: str) -> Path | None:
+    """Каталог Hugging Face hub cache для модели внутри whisper-models/."""
+    return find_hf_cache(name)
+
+
+def staging_root_for(name: str) -> Path:
+    """Временный каталог для скачивания обновления (старая модель пока не трогаем)."""
+    return models_dir() / f".update-staging-{name}"
+
+
+def cache_has_model_weights(cache: Path) -> bool:
+    if not cache.is_dir():
+        return False
+    for path in cache.rglob("model.bin"):
+        try:
+            if path.is_file() and path.stat().st_size > 1_000_000:
+                return True
+        except OSError:
+            continue
+    return False
+
+
+def promote_staged_model(name: str, staging_root: Path) -> Path:
+    """После успешного скачивания заменить live-кэш staged-копией.
+
+    Старые файлы удаляются только когда новая версия уже на месте.
+    При ошибке замены live-кэш восстанавливается из backup.
+    """
+    staged = find_hf_cache(name, staging_root)
+    if staged is None or not cache_has_model_weights(staged):
+        raise RuntimeError(
+            f"Новая версия модели «{name}» не скачалась полностью. "
+            "Текущая версия на диске не изменена."
+        )
+
+    live_root = models_dir()
+    folder = hf_cache_folder_name(name)
+    target = live_root / folder
+    backup = live_root / f"{folder}.bak"
+
+    if backup.exists():
+        shutil.rmtree(backup, ignore_errors=True)
+
+    moved_aside = False
+    try:
+        if target.exists():
+            target.rename(backup)
+            moved_aside = True
+        shutil.move(str(staged), str(target))
+    except Exception:
+        if moved_aside and backup.exists() and not target.exists():
+            try:
+                backup.rename(target)
+            except OSError:
+                pass
+        raise
+
+    if backup.exists():
+        shutil.rmtree(backup, ignore_errors=True)
+    return target
 
 
 def read_disk_revision(name: str) -> str:

@@ -436,18 +436,86 @@ def redownload_model(
     model_size: str,
     on_progress: ProgressCallback | None = None,
 ) -> None:
-    """Удалить локальные файлы и скачать модель заново (обновление)."""
-    from .models_info import delete_model_files
+    """Скачать новую версию во staging, затем атомарно заменить старую.
 
-    clear_model_memory_cache(model_size)
-    delete_model_files(model_size)
-    get_model(
-        model_size=model_size,
-        device="cpu",
-        compute_type="int8",
-        on_progress=on_progress,
-        cancel_event=None,
+    Если загрузка прервётся или новая версия битая — текущие файлы на диске
+    остаются без изменений.
+    """
+    import gc
+
+    from faster_whisper import WhisperModel
+
+    from .models_info import (
+        fetch_remote_revision,
+        promote_staged_model,
+        record_installed_revision,
+        resolve_revision_after_download,
+        staging_root_for,
     )
+
+    staging = staging_root_for(model_size)
+    if staging.exists():
+        shutil.rmtree(staging, ignore_errors=True)
+    staging.mkdir(parents=True, exist_ok=True)
+
+    revision: str | None
+    try:
+        revision = fetch_remote_revision(model_size)
+    except Exception:
+        revision = None
+
+    if on_progress:
+        on_progress(
+            ProgressUpdate(
+                stage="model",
+                percent=14.0,
+                message=model_download_hint(model_size) + " Скачивание обновления…",
+            )
+        )
+
+    stop, _thread = _start_heartbeat(
+        on_progress,
+        stage="model",
+        percent=14.0,
+        base_message=f"Скачивание обновления Whisper ({model_size})",
+        cancel_event=None,
+        message_fn=lambda elapsed: download_status_message(model_size, elapsed),
+    )
+
+    try:
+        model = None
+        try:
+            try:
+                model = WhisperModel(
+                    model_size,
+                    device="cpu",
+                    compute_type="int8",
+                    download_root=str(staging),
+                    revision=revision,
+                )
+            except Exception:
+                model = WhisperModel(
+                    model_size,
+                    device="cpu",
+                    compute_type="float32",
+                    download_root=str(staging),
+                    revision=revision,
+                )
+        finally:
+            stop.set()
+            # Отпустить файлы staging до переноса каталога
+            model = None
+            gc.collect()
+
+        clear_model_memory_cache(model_size)
+        promote_staged_model(model_size, staging)
+        if revision:
+            record_installed_revision(model_size, revision)
+        else:
+            resolve_revision_after_download(model_size)
+    finally:
+        if staging.exists():
+            shutil.rmtree(staging, ignore_errors=True)
 
 
 def transcribe_media(
