@@ -296,7 +296,7 @@ class WhisperApp(ctk.CTk):
             corner_radius=8,
             height=36,
         ).grid(row=0, column=1, sticky="ew", pady=6)
-        ctk.CTkButton(
+        self.pick_source_btn = ctk.CTkButton(
             form,
             text="Выбрать",
             width=104,
@@ -304,7 +304,8 @@ class WhisperApp(ctk.CTk):
             font=F(13),
             command=self._pick_source,
             **SECONDARY_BTN,
-        ).grid(row=0, column=2, padx=(10, 0), pady=6)
+        )
+        self.pick_source_btn.grid(row=0, column=2, padx=(10, 0), pady=6)
 
         _label(1, "Папка")
         self.output_var = tk.StringVar(value=self.settings.output_dir)
@@ -319,7 +320,7 @@ class WhisperApp(ctk.CTk):
             corner_radius=8,
             height=36,
         ).grid(row=1, column=1, sticky="ew", pady=(6, 0))
-        ctk.CTkButton(
+        self.pick_output_btn = ctk.CTkButton(
             form,
             text="Куда",
             width=104,
@@ -327,7 +328,8 @@ class WhisperApp(ctk.CTk):
             font=F(13),
             command=self._pick_output,
             **SECONDARY_BTN,
-        ).grid(row=1, column=2, padx=(10, 0), pady=(6, 0))
+        )
+        self.pick_output_btn.grid(row=1, column=2, padx=(10, 0), pady=(6, 0))
 
         ctk.CTkLabel(
             form,
@@ -346,6 +348,8 @@ class WhisperApp(ctk.CTk):
         self._chevron_up = _make_btn_icon("chevron_up")
         self._model_menu_open = False
         self._model_dropdown: ctk.CTkToplevel | None = None
+        self._model_menu_armed = False
+        self._model_menu_ignore_until = 0.0
         self._model_field_width = 340
         # Одно поле: текст слева, шеврон у правого края без отдельной заливки
         self.model_field = ctk.CTkFrame(
@@ -372,7 +376,7 @@ class WhisperApp(ctk.CTk):
             fg_color="transparent",
         )
         self.model_label.grid(row=0, column=0, sticky="nsew", padx=(12, 4), pady=1)
-        self.model_label.bind("<Button-1>", lambda _e: self._toggle_model_menu())
+        self.model_label.bind("<ButtonRelease-1>", self._on_model_field_click)
 
         self.model_chevron_btn = ctk.CTkButton(
             self.model_field,
@@ -387,7 +391,7 @@ class WhisperApp(ctk.CTk):
             command=self._toggle_model_menu,
         )
         self.model_chevron_btn.grid(row=0, column=1, sticky="e", padx=(0, 6), pady=1)
-        self.model_field.bind("<Button-1>", lambda _e: self._toggle_model_menu())
+        self.model_field.bind("<ButtonRelease-1>", self._on_model_field_click)
 
         self.installed_models_btn = ctk.CTkButton(
             form,
@@ -401,6 +405,8 @@ class WhisperApp(ctk.CTk):
         self.installed_models_btn.grid(row=3, column=2, padx=(10, 0), pady=6)
         self._models_panel: ModelsPanel | None = None
         self._models_bg_status: str | None = None
+        # Один обработчик снаружи — без add="+" на каждый open (иначе копится)
+        self.bind("<Button-1>", self._on_root_click_close_model, add="+")
 
         self.model_hint = ctk.CTkLabel(
             form,
@@ -648,8 +654,25 @@ class WhisperApp(ctk.CTk):
 
         self._install_deps()
 
+    def _reset_secondary_button(self, button: ctk.CTkButton | None) -> None:
+        """Сброс залипшего hover после диалога/панели — цвет только от наведения."""
+        if button is None:
+            return
+        try:
+            button.configure(
+                fg_color=SECONDARY_BTN["fg_color"],
+                hover_color=SECONDARY_BTN["hover_color"],
+            )
+            # Сбросить внутренний hover-флаг CTk, если мышь уже не над кнопкой
+            on_leave = getattr(button, "_on_leave", None)
+            if callable(on_leave):
+                on_leave(None)
+        except Exception:
+            pass
+
     def _pick_source(self) -> None:
         path = filedialog.askopenfilename(title="Выберите видео или аудио", filetypes=VIDEO_TYPES)
+        self.after(10, lambda: self._reset_secondary_button(self.pick_source_btn))
         if not path:
             return
         self.source_path = Path(path)
@@ -658,6 +681,7 @@ class WhisperApp(ctk.CTk):
     def _pick_output(self) -> None:
         initial = self.output_var.get() or self.settings.output_dir
         path = filedialog.askdirectory(title="Куда сохранить текст", initialdir=initial)
+        self.after(10, lambda: self._reset_secondary_button(self.pick_output_btn))
         if not path:
             return
         self.output_var.set(path)
@@ -668,16 +692,20 @@ class WhisperApp(ctk.CTk):
         return _model_name_from_menu(self.model_var.get())
 
     def _open_installed_models(self) -> None:
+        self._close_model_menu()
         if self._models_panel is not None and self._models_panel.winfo_exists():
             self._models_panel.lift()
             self._models_panel.focus_force()
+            self.after(10, lambda: self._reset_secondary_button(self.installed_models_btn))
             return
         self._models_panel = ModelsPanel(
             self,
             current_model=self._selected_model(),
             on_models_changed=self._refresh_model_hint,
             on_background_status=self._set_models_button_status,
+            on_close=lambda: self._reset_secondary_button(self.installed_models_btn),
         )
+        self.after(10, lambda: self._reset_secondary_button(self.installed_models_btn))
 
     def _set_models_button_status(self, status: str | None) -> None:
         self._models_bg_status = status
@@ -685,6 +713,10 @@ class WhisperApp(ctk.CTk):
             self.installed_models_btn.configure(text=f"Установленные модели ({status})")
         else:
             self.installed_models_btn.configure(text="Установленные модели")
+
+    def _on_model_field_click(self, _event: tk.Event) -> str:
+        self._toggle_model_menu()
+        return "break"
 
     def _toggle_model_menu(self) -> None:
         if self._model_menu_open:
@@ -707,7 +739,10 @@ class WhisperApp(ctk.CTk):
         pop.withdraw()
         pop.overrideredirect(True)
         pop.configure(fg_color=COLOR["surface"])
-        pop.attributes("-topmost", True)
+        try:
+            pop.attributes("-topmost", True)
+        except Exception:
+            pass
 
         frame = ctk.CTkFrame(
             pop,
@@ -744,38 +779,54 @@ class WhisperApp(ctk.CTk):
         pop.geometry(f"{width}x{height}+{x}+{y}")
         pop.deiconify()
         pop.lift()
-        pop.focus_force()
+        # Не focus_force: на macOS overrideredirect сразу ловит FocusOut и меню мигает
 
         self._model_dropdown = pop
         self._model_menu_open = True
+        self._model_menu_armed = False
+        self._model_menu_ignore_until = time.monotonic() + 0.35
         self._set_chevron_open(True)
+        # Закрытие по клику снаружи — только после отпускания кнопки открытия
+        self.after(200, self._arm_model_menu_outside_close)
 
-        pop.bind("<FocusOut>", lambda _e: self.after(120, self._close_model_menu_if_unfocused))
-        self.bind("<Button-1>", self._on_root_click_close_model, add="+")
+    def _arm_model_menu_outside_close(self) -> None:
+        if self._model_menu_open and self._model_dropdown is not None:
+            self._model_menu_armed = True
 
-    def _close_model_menu_if_unfocused(self) -> None:
-        if not self._model_menu_open or self._model_dropdown is None:
-            return
+    def _pointer_over_model_menu(self) -> bool:
+        if self._model_dropdown is None:
+            return False
         try:
-            focused = self.focus_get()
+            px = self.winfo_pointerx()
+            py = self.winfo_pointery()
+            x = self._model_dropdown.winfo_rootx()
+            y = self._model_dropdown.winfo_rooty()
+            w = self._model_dropdown.winfo_width()
+            h = self._model_dropdown.winfo_height()
+            return x <= px <= x + w and y <= py <= y + h
         except Exception:
-            focused = None
-        if focused is None:
-            self._close_model_menu()
-            return
-        # Фокус ушёл с выпадающего окна
+            return False
+
+    def _pointer_over_model_field(self) -> bool:
         try:
-            if str(focused).startswith(str(self._model_dropdown)):
-                return
+            px = self.winfo_pointerx()
+            py = self.winfo_pointery()
+            x = self.model_field.winfo_rootx()
+            y = self.model_field.winfo_rooty()
+            w = self.model_field.winfo_width()
+            h = self.model_field.winfo_height()
+            return x <= px <= x + w and y <= py <= y + h
         except Exception:
-            pass
-        self._close_model_menu()
+            return False
 
     def _on_root_click_close_model(self, event: tk.Event) -> None:
         if not self._model_menu_open or self._model_dropdown is None:
             return
+        if not self._model_menu_armed or time.monotonic() < self._model_menu_ignore_until:
+            return
+        if self._pointer_over_model_menu() or self._pointer_over_model_field():
+            return
         widget = event.widget
-        # Клик по полю модели — переключает сам toggle; не закрываем здесь
         try:
             if widget == self.model_field or str(widget).startswith(str(self.model_field)):
                 return
@@ -793,6 +844,7 @@ class WhisperApp(ctk.CTk):
                 pass
             self._model_dropdown = None
         self._model_menu_open = False
+        self._model_menu_armed = False
         if hasattr(self, "model_chevron_btn"):
             self._set_chevron_open(False)
 
@@ -800,7 +852,6 @@ class WhisperApp(ctk.CTk):
         self.model_var.set(label)
         self._refresh_model_hint()
         self._close_model_menu()
-
     def _refresh_model_hint(self) -> None:
         name = self._selected_model()
         info = get_model_info(name)

@@ -116,6 +116,7 @@ class ModelsPanel(ctk.CTkToplevel):
         current_model: str,
         on_models_changed: Callable[[], None] | None = None,
         on_background_status: Callable[[str | None], None] | None = None,
+        on_close: Callable[[], None] | None = None,
     ) -> None:
         super().__init__(master)
         apply_appearance()
@@ -124,11 +125,12 @@ class ModelsPanel(ctk.CTkToplevel):
         self.geometry("560x480")
         self.minsize(520, 420)
         self.transient(master)
-        self.grab_set()
+        # Без grab_set: иначе кнопка-открыватель на macOS залипает в hover
 
         self._current_model = current_model
         self._on_models_changed = on_models_changed
         self._on_background_status = on_background_status
+        self._on_close = on_close
         self._items: list[InstalledModel] = []
         self._checked = False
         self._busy = False
@@ -178,11 +180,18 @@ class ModelsPanel(ctk.CTkToplevel):
         self.after(10, self._reload_list)
 
     def _close(self) -> None:
+        callback = self._on_close
+        self._on_close = None
         try:
             self.grab_release()
         except Exception:
             pass
         self.destroy()
+        if callback is not None:
+            try:
+                callback()
+            except Exception:
+                pass
 
     def _set_busy(self, busy: bool) -> None:
         self._busy = busy
