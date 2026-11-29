@@ -740,7 +740,16 @@ class WhisperApp(ctk.CTk):
         pop = ctk.CTkToplevel(self)
         pop.withdraw()
         pop.overrideredirect(True)
-        pop.configure(fg_color=COLOR["surface"])
+        # Прозрачный фон окна: иначе квадратные углы Toplevel торчат за скруглением
+        try:
+            pop.wm_attributes("-transparent", True)
+            pop.configure(fg_color="systemTransparent")
+            try:
+                pop["bg"] = "systemTransparent"
+            except Exception:
+                pass
+        except Exception:
+            pop.configure(fg_color=COLOR["bg"])
         try:
             pop.attributes("-topmost", True)
         except Exception:
@@ -759,22 +768,26 @@ class WhisperApp(ctk.CTk):
 
         current = self.model_var.get()
         row_h = 32
+        hover = SECONDARY_BTN["hover_color"]
         for label in MODEL_MENU_VALUES:
             selected = label == current
+            base = COLOR["muted_surface"] if selected else "transparent"
             btn = ctk.CTkButton(
                 frame,
                 text=label,
                 anchor="w",
                 height=row_h,
                 font=F(13),
-                fg_color=COLOR["muted_surface"] if selected else COLOR["surface"],
-                hover_color=COLOR["muted_surface"],
+                fg_color=base,
+                hover_color=hover,
                 text_color=COLOR["ink"],
                 border_width=0,
                 corner_radius=6,
                 command=lambda value=label: self._apply_model_choice(value),
             )
             btn.pack(fill="x", padx=4, pady=2)
+            # На overrideredirect CTk-hover часто не срабатывает — дублируем Enter/Leave
+            self._bind_model_row_hover(btn, base_color=base, hover_color=hover)
 
         # Высота: строки + отступы; ширина строго как у поля
         height = len(MODEL_MENU_VALUES) * (row_h + 4) + 8
@@ -790,6 +803,22 @@ class WhisperApp(ctk.CTk):
         self._set_chevron_open(True)
         # Закрытие по клику снаружи — только после отпускания кнопки открытия
         self.after(200, self._arm_model_menu_outside_close)
+
+    def _bind_model_row_hover(
+        self,
+        button: ctk.CTkButton,
+        *,
+        base_color: str | tuple,
+        hover_color: str | tuple,
+    ) -> None:
+        def on_enter(_event: tk.Event) -> None:
+            button.configure(fg_color=hover_color)
+
+        def on_leave(_event: tk.Event) -> None:
+            button.configure(fg_color=base_color)
+
+        button.bind("<Enter>", on_enter, add="+")
+        button.bind("<Leave>", on_leave, add="+")
 
     def _arm_model_menu_outside_close(self) -> None:
         if self._model_menu_open and self._model_dropdown is not None:
