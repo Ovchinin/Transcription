@@ -284,27 +284,10 @@ class WhisperApp(ctk.CTk):
                 width=88,
             ).grid(row=row, column=0, sticky="nw", padx=(0, 14), pady=(10, 0))
 
-        def _stretch_entry(row: int, *, pady: tuple[int, int] | int, **entry_kwargs) -> ctk.CTkEntry:
-            """CTkEntry плохо растягивается через sticky=ew — кладём в host + place(relwidth=1)."""
-            host = ctk.CTkFrame(form, fg_color="transparent", height=36)
-            host.grid(row=row, column=1, sticky="ew", pady=pady)
-            host.grid_propagate(False)
-            entry = ctk.CTkEntry(host, height=36, **entry_kwargs)
-            entry.place(relx=0, rely=0, relwidth=1, height=36)
-
-            def _fit(_event: tk.Event | None = None, h=host, e=entry) -> None:
-                w = h.winfo_width()
-                if w > 20:
-                    e.configure(width=w)
-
-            host.bind("<Configure>", _fit, add="+")
-            return entry
-
         _label(0, "Источник")
         self.source_var = tk.StringVar(value="Файл не выбран")
-        self.source_entry = _stretch_entry(
-            0,
-            pady=6,
+        ctk.CTkEntry(
+            form,
             textvariable=self.source_var,
             state="readonly",
             font=F(13),
@@ -313,7 +296,8 @@ class WhisperApp(ctk.CTk):
             border_width=1,
             text_color=COLOR["ink"],
             corner_radius=8,
-        )
+            height=36,
+        ).grid(row=0, column=1, sticky="ew", pady=6)
         self.pick_source_btn = ctk.CTkButton(
             form,
             text="Выбрать",
@@ -327,9 +311,8 @@ class WhisperApp(ctk.CTk):
 
         _label(1, "Результат")
         self.output_var = tk.StringVar(value=self.settings.output_dir)
-        self.output_entry = _stretch_entry(
-            1,
-            pady=(6, 0),
+        ctk.CTkEntry(
+            form,
             textvariable=self.output_var,
             font=F(13),
             fg_color=COLOR["surface"],
@@ -337,7 +320,8 @@ class WhisperApp(ctk.CTk):
             border_width=1,
             text_color=COLOR["ink"],
             corner_radius=8,
-        )
+            height=36,
+        ).grid(row=1, column=1, sticky="ew", pady=(6, 0))
         self.pick_output_btn = ctk.CTkButton(
             form,
             text="Куда",
