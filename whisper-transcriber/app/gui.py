@@ -769,25 +769,68 @@ class WhisperApp(ctk.CTk):
         current = self.model_var.get()
         row_h = 32
         hover = SECONDARY_BTN["hover_color"]
+        # CTkButton hover на overrideredirect macOS ненадёжен — строки как Frame+Label
+        row_specs: list[tuple[ctk.CTkFrame, str | tuple]] = []
         for label in MODEL_MENU_VALUES:
             selected = label == current
-            base = COLOR["muted_surface"] if selected else "transparent"
-            btn = ctk.CTkButton(
+            base: str | tuple = COLOR["muted_surface"] if selected else COLOR["surface"]
+            row = ctk.CTkFrame(
                 frame,
+                fg_color=base,
+                corner_radius=6,
+                height=row_h,
+                border_width=0,
+            )
+            row.pack(fill="x", padx=4, pady=2)
+            row.pack_propagate(False)
+            lbl = ctk.CTkLabel(
+                row,
                 text=label,
                 anchor="w",
-                height=row_h,
                 font=F(13),
-                fg_color=base,
-                hover_color=hover,
                 text_color=COLOR["ink"],
-                border_width=0,
-                corner_radius=6,
-                command=lambda value=label: self._apply_model_choice(value),
+                fg_color="transparent",
             )
-            btn.pack(fill="x", padx=4, pady=2)
-            # На overrideredirect CTk-hover часто не срабатывает — дублируем Enter/Leave
-            self._bind_model_row_hover(btn, base_color=base, hover_color=hover)
+            lbl.pack(fill="both", expand=True, padx=12, pady=0)
+            lbl.bind("<ButtonRelease-1>", lambda _e, value=label: self._apply_model_choice(value))
+            row.bind("<ButtonRelease-1>", lambda _e, value=label: self._apply_model_choice(value))
+            row_specs.append((row, base))
+
+        def apply_hover(event: tk.Event | None = None) -> None:
+            try:
+                py = self.winfo_pointery()
+            except Exception:
+                return
+            for row, base in row_specs:
+                try:
+                    top = row.winfo_rooty()
+                    bottom = top + row.winfo_height()
+                    active = top <= py < bottom
+                    row.configure(fg_color=hover if active else base)
+                except Exception:
+                    continue
+
+        def on_leave(_event: tk.Event | None = None) -> None:
+            # Пересчитать по координатам: Leave у CTk срабатывает и при уходе на дочерний виджет
+            if self._pointer_over_model_menu():
+                apply_hover()
+                return
+            for row, base in row_specs:
+                try:
+                    row.configure(fg_color=base)
+                except Exception:
+                    pass
+
+        frame.bind("<Motion>", apply_hover, add="+")
+        frame.bind("<Leave>", on_leave, add="+")
+        pop.bind("<Motion>", apply_hover, add="+")
+        pop.bind("<Leave>", on_leave, add="+")
+        for row, _base in row_specs:
+            row.bind("<Motion>", apply_hover, add="+")
+            row.bind("<Leave>", on_leave, add="+")
+            for child in row.winfo_children():
+                child.bind("<Motion>", apply_hover, add="+")
+                child.bind("<Leave>", on_leave, add="+")
 
         # Высота: строки + отступы; ширина строго как у поля
         height = len(MODEL_MENU_VALUES) * (row_h + 4) + 8
@@ -803,22 +846,6 @@ class WhisperApp(ctk.CTk):
         self._set_chevron_open(True)
         # Закрытие по клику снаружи — только после отпускания кнопки открытия
         self.after(200, self._arm_model_menu_outside_close)
-
-    def _bind_model_row_hover(
-        self,
-        button: ctk.CTkButton,
-        *,
-        base_color: str | tuple,
-        hover_color: str | tuple,
-    ) -> None:
-        def on_enter(_event: tk.Event) -> None:
-            button.configure(fg_color=hover_color)
-
-        def on_leave(_event: tk.Event) -> None:
-            button.configure(fg_color=base_color)
-
-        button.bind("<Enter>", on_enter, add="+")
-        button.bind("<Leave>", on_leave, add="+")
 
     def _arm_model_menu_outside_close(self) -> None:
         if self._model_menu_open and self._model_dropdown is not None:
@@ -887,12 +914,13 @@ class WhisperApp(ctk.CTk):
         name = self._selected_model()
         info = get_model_info(name)
         cached = is_model_cached(name)
-        status = "уже на диске" if cached else "скачается при первом запуске"
+        status = "Уже на диске" if cached else "Скачается при первом запуске"
+        quality = info.quality_ru[:1].upper() + info.quality_ru[1:] if info.quality_ru else ""
         self.model_hint.configure(
             text=(
                 f"{info.name}: {format_size_gb(info.size_gb)}, "
                 f"скачивание {format_avg_wait(info.avg_download_min)} "
-                f"({info.eta_range}). {info.quality_ru.capitalize()}. {status}."
+                f"({info.eta_range}). {quality}. {status}."
             )
         )
 

@@ -8,7 +8,7 @@ macOS-приложение: **видео → читаемый русский т�
 ## Скачать и установить (DMG)
 
 1. Откройте [Releases](https://github.com/Ovchinin/Transcription/releases)
-2. Скачайте **`transcription.dmg`** (последний релиз, сейчас **v1.4.6**)
+2. Скачайте **`transcription.dmg`** (последний релиз, сейчас **v1.4.7**)
 3. Откройте DMG и перетащите **Транскрибация** в **Applications**
 4. Запустите из Applications / Launchpad
 
