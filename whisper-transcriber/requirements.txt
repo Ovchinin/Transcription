@@ -4,3 +4,4 @@ customtkinter>=5.2.2
 Pillow>=10.0.0
 imageio-ffmpeg>=0.5.1
 fpdf2>=2.7.0,<3
+tkinterdnd2>=0.4.0

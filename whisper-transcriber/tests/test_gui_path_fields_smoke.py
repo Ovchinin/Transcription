@@ -36,6 +36,9 @@ class GuiPathFieldsSmokeTests(unittest.TestCase):
                             app._sync_path_entry_widths()
                             app.update_idletasks()
 
+                        self.assertTrue(hasattr(app, "drop_zone"))
+                        self.assertEqual(app.drop_title.cget("text"), "Перетащите файл сюда")
+
                         # Правые края кнопок строк выровнены
                         self.assertLessEqual(
                             abs(

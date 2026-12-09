@@ -28,6 +28,7 @@ from .models_info import (
 from .models_panel import ModelsPanel
 from .settings import AppSettings
 from .setup_dialog import ask_whisper_install_consent
+from .source_drop import parse_drop_paths, validate_source_paths
 from .theme import (
     COLOR,
     GHOST_BTN,
@@ -43,6 +44,11 @@ VIDEO_TYPES = [
     ("Видео / аудио", "*.mp4 *.mov *.m4v *.mkv *.avi *.webm *.mp3 *.m4a *.wav *.aac *.flac"),
     ("Все файлы", "*.*"),
 ]
+
+_DROP_IDLE_TITLE = "Перетащите файл сюда"
+_DROP_IDLE_HINT = "или нажмите «Выбрать»"
+_DROP_ACTIVE_TITLE = "Отпустите, чтобы выбрать источник"
+_DROP_ACTIVE_HINT = "Один видео или аудиофайл"
 
 MODEL_CHOICES = list(MODEL_ORDER)
 MODEL_MENU_VALUES = [model_label_for_ui(name) for name in MODEL_CHOICES]
@@ -181,8 +187,8 @@ class WhisperApp(ctk.CTk):
         self.configure(fg_color=COLOR["bg"])
 
         self.title(f"Транскрибация {__version__}")
-        self.geometry("860x800")
-        self.minsize(760, 700)
+        self.geometry("860x860")
+        self.minsize(760, 740)
         self._wm_icon_photo = None
         self._apply_window_icon()
 
@@ -193,8 +199,11 @@ class WhisperApp(ctk.CTk):
         self._last_tick = time.time()
         self._last_result_text = ""
         self._last_result_stem = "transcript"
+        self._drop_hover = False
+        self._dnd_enabled = False
 
         self._build()
+        self.after(50, self._setup_source_dnd)
         self.after(200, self._bootstrap_deps)
 
     def _apply_window_icon(self) -> None:
@@ -238,7 +247,7 @@ class WhisperApp(ctk.CTk):
 
     def _build(self) -> None:
         self.grid_columnconfigure(0, weight=1)
-        self.grid_rowconfigure(2, weight=1)
+        self.grid_rowconfigure(3, weight=1)
 
         # —— Editorial hero ——
         hero = ctk.CTkFrame(self, fg_color="transparent")
@@ -267,11 +276,14 @@ class WhisperApp(ctk.CTk):
             row=2, column=0, sticky="w", pady=(16, 0)
         )
 
+        # —— Зона-дроп (между hero и формой) ——
+        self._build_drop_zone()
+
         # —— Form ——
         # Колонки: подпись | строка (поле + кнопка). Кнопки справа на одной линии,
         # поля Источник/Результат тянутся до своей кнопки (без общей широкой col=2).
         form = ctk.CTkFrame(self, fg_color="transparent")
-        form.grid(row=1, column=0, sticky="ew", padx=40, pady=(18, 4))
+        form.grid(row=2, column=0, sticky="ew", padx=40, pady=(10, 4))
         form.grid_columnconfigure(1, weight=1)
 
         def _label(row: int, text: str) -> None:
@@ -536,7 +548,7 @@ class WhisperApp(ctk.CTk):
 
         # —— Result ——
         body = ctk.CTkFrame(self, fg_color="transparent")
-        body.grid(row=2, column=0, sticky="nsew", padx=40, pady=(10, 28))
+        body.grid(row=3, column=0, sticky="nsew", padx=40, pady=(10, 28))
         body.grid_columnconfigure(0, weight=1)
         body.grid_rowconfigure(4, weight=1)
 
@@ -737,13 +749,125 @@ class WhisperApp(ctk.CTk):
             except Exception:
                 pass
 
+    def _build_drop_zone(self) -> None:
+        """Отдельная зона-дроп над формой; «Выбрать» остаётся в строке Источник."""
+        self.drop_zone = ctk.CTkFrame(
+            self,
+            fg_color=COLOR["surface"],
+            border_width=1,
+            border_color=COLOR["entry_border"],
+            corner_radius=8,
+            height=72,
+        )
+        self.drop_zone.grid(row=1, column=0, sticky="ew", padx=40, pady=(14, 0))
+        self.drop_zone.grid_propagate(False)
+        self.drop_zone.grid_columnconfigure(0, weight=1)
+        self.drop_zone.grid_rowconfigure(0, weight=1)
+        self.drop_zone.grid_rowconfigure(1, weight=1)
+
+        self.drop_title = ctk.CTkLabel(
+            self.drop_zone,
+            text=_DROP_IDLE_TITLE,
+            font=F(13),
+            text_color=COLOR["ink"],
+            anchor="center",
+        )
+        self.drop_title.grid(row=0, column=0, sticky="sew", padx=16, pady=(12, 0))
+        self.drop_hint = ctk.CTkLabel(
+            self.drop_zone,
+            text=_DROP_IDLE_HINT,
+            font=F(11),
+            text_color=COLOR["faint"],
+            anchor="center",
+        )
+        self.drop_hint.grid(row=1, column=0, sticky="new", padx=16, pady=(2, 12))
+
+        # Клик по зоне = тот же сценарий, что «Выбрать»
+        for widget in (self.drop_zone, self.drop_title, self.drop_hint):
+            widget.bind("<ButtonRelease-1>", self._on_drop_zone_click, add="+")
+
+    def _set_drop_zone_hover(self, active: bool) -> None:
+        self._drop_hover = active
+        if active:
+            self.drop_zone.configure(
+                fg_color=COLOR["muted_surface"],
+                border_color=COLOR["accent"],
+                border_width=2,
+            )
+            self.drop_title.configure(text=_DROP_ACTIVE_TITLE, text_color=COLOR["ink"])
+            self.drop_hint.configure(text=_DROP_ACTIVE_HINT, text_color=COLOR["muted"])
+        else:
+            self.drop_zone.configure(
+                fg_color=COLOR["surface"],
+                border_color=COLOR["entry_border"],
+                border_width=1,
+            )
+            self.drop_title.configure(text=_DROP_IDLE_TITLE, text_color=COLOR["ink"])
+            self.drop_hint.configure(text=_DROP_IDLE_HINT, text_color=COLOR["faint"])
+
+    def _setup_source_dnd(self) -> None:
+        """Подключить tkinterdnd2 к зоне; без пакета зона остаётся кликабельной."""
+        try:
+            from tkinterdnd2 import DND_FILES, TkinterDnD
+        except Exception:
+            self._dnd_enabled = False
+            return
+
+        try:
+            TkinterDnD.require(self)
+            targets = (self.drop_zone, self.drop_title, self.drop_hint)
+            for widget in targets:
+                widget.drop_target_register(DND_FILES)
+                widget.dnd_bind("<<Drop>>", self._on_source_drop)
+                widget.dnd_bind("<<DragEnter>>", self._on_source_drag_enter)
+                widget.dnd_bind("<<DragLeave>>", self._on_source_drag_leave)
+            self._dnd_enabled = True
+        except Exception:
+            self._dnd_enabled = False
+
+    def _on_drop_zone_click(self, _event=None) -> None:
+        self._pick_source()
+
+    def _on_source_drag_enter(self, _event=None):
+        self._set_drop_zone_hover(True)
+        return _event.action if _event is not None and hasattr(_event, "action") else None
+
+    def _on_source_drag_leave(self, _event=None):
+        self._set_drop_zone_hover(False)
+        return _event.action if _event is not None and hasattr(_event, "action") else None
+
+    def _on_source_drop(self, event) -> None:
+        self._set_drop_zone_hover(False)
+        if self.worker and self.worker.is_alive():
+            messagebox.showinfo(
+                "Источник",
+                "Дождитесь окончания транскрибации.",
+                parent=self,
+            )
+            return
+
+        raw = getattr(event, "data", "") or ""
+        paths = parse_drop_paths(raw, splitlist=self.tk.splitlist)
+        result = validate_source_paths(paths)
+        if not result.ok or result.path is None:
+            messagebox.showwarning(
+                "Источник",
+                result.error or "Не удалось выбрать файл.",
+                parent=self,
+            )
+            return
+        self._apply_source_path(result.path)
+
+    def _apply_source_path(self, path: Path) -> None:
+        self.source_path = path
+        self.source_var.set(str(path))
+
     def _pick_source(self) -> None:
         path = filedialog.askopenfilename(title="Выберите видео или аудио", filetypes=VIDEO_TYPES)
         self.after(10, lambda: self._reset_secondary_button(self.pick_source_btn))
         if not path:
             return
-        self.source_path = Path(path)
-        self.source_var.set(str(self.source_path))
+        self._apply_source_path(Path(path))
 
     def _pick_output(self) -> None:
         initial = self.output_var.get() or self.settings.output_dir

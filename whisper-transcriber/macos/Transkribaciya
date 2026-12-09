@@ -178,11 +178,11 @@ install_gui_deps() {
   python -m pip install --upgrade pip >/dev/null 2>>"${LOG_DIR}/pip.log" || true
   if [[ "$force" -eq 1 ]]; then
     python -m pip install --force-reinstall --no-cache-dir \
-      "customtkinter>=5.2.2" "Pillow>=10.0.0" "fpdf2>=2.7.0,<3" \
+      "customtkinter>=5.2.2" "Pillow>=10.0.0" "fpdf2>=2.7.0,<3" "tkinterdnd2>=0.4.0" \
       >>"${LOG_DIR}/pip.log" 2>&1
   else
     python -m pip install \
-      "customtkinter>=5.2.2" "Pillow>=10.0.0" "fpdf2>=2.7.0,<3" \
+      "customtkinter>=5.2.2" "Pillow>=10.0.0" "fpdf2>=2.7.0,<3" "tkinterdnd2>=0.4.0" \
       >>"${LOG_DIR}/pip.log" 2>&1
   fi
 }
