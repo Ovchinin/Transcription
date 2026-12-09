@@ -783,10 +783,6 @@ class WhisperApp(ctk.CTk):
         )
         self.drop_hint.grid(row=1, column=0, sticky="new", padx=16, pady=(2, 12))
 
-        # Клик по зоне = тот же сценарий, что «Выбрать»
-        for widget in (self.drop_zone, self.drop_title, self.drop_hint):
-            widget.bind("<ButtonRelease-1>", self._on_drop_zone_click, add="+")
-
     def _set_drop_zone_hover(self, active: bool) -> None:
         self._drop_hover = active
         if active:
@@ -827,9 +823,6 @@ class WhisperApp(ctk.CTk):
             self._dnd_enabled = True
         except Exception:
             self._dnd_enabled = False
-
-    def _on_drop_zone_click(self, _event=None) -> None:
-        self._pick_source()
 
     def _dnd_action(self, event) -> str:
         action = getattr(event, "action", None) if event is not None else None
