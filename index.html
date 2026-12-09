@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Транскрибация — видео → текст на Mac</title>
-  <meta name="description" content="macOS-приложение: видео и аудио → читаемый русский текст. Локальный Whisper, установка через DMG без App Store.">
+  <meta name="description" content="macOS-приложение: видео и аудио → читаемый русский текст. Локальный Whisper, перетаскивание файла в зону, установка через DMG без App Store.">
   <link rel="icon" href="./assets/app-icon.png" type="image/png">
   <style>
     :root {
@@ -41,7 +41,6 @@
       margin: 0 auto;
     }
 
-    /* —— Hero —— */
     .hero {
       padding: 4.5rem 0 2rem;
     }
@@ -65,7 +64,7 @@
     }
     .hero .lead {
       margin: 1rem 0 0;
-      max-width: 36rem;
+      max-width: 38rem;
       color: var(--muted);
       font-size: 1.05rem;
     }
@@ -96,8 +95,12 @@
       color: var(--muted);
       font-size: 0.95rem;
     }
+    .ver {
+      margin-top: 0.85rem;
+      color: var(--faint);
+      font-size: 0.88rem;
+    }
 
-    /* —— Shot —— */
     .shot {
       padding: 1.5rem 0 3rem;
     }
@@ -119,7 +122,6 @@
       font-size: 0.88rem;
     }
 
-    /* —— Sections —— */
     section.block {
       padding: 2.5rem 0;
       border-top: 1px solid var(--line);
@@ -199,21 +201,22 @@
         <h1>Транскрибация</h1>
       </div>
       <p class="lead">
-        macOS-приложение: <strong>видео → читаемый русский текст</strong> (локальный Whisper).
-        Установка через обычный <strong>.dmg</strong>, запуск по иконке — <strong>без App Store</strong>.
+        macOS-приложение: <strong>видео и аудио → читаемый русский текст</strong> (локальный Whisper).
+        Перетащите файл в зону или выберите кнопкой. Установка через <strong>.dmg</strong> — <strong>без App Store</strong>.
       </p>
       <div class="cta-row">
         <a class="btn" href="https://github.com/Ovchinin/Transcription/releases/latest">Скачать transcription.dmg</a>
         <a class="link-quiet" href="https://github.com/Ovchinin/Transcription">Репозиторий на GitHub</a>
       </div>
+      <p class="ver">Актуальная версия: <strong>v1.4.9</strong></p>
     </div>
   </header>
 
   <div class="shot">
     <div class="wrap">
       <figure>
-        <img src="./assets/app-ui.png" alt="Окно приложения Транскрибация" width="1200" height="800">
-        <figcaption>Интерфейс приложения: файл, модель Whisper, прогресс и результат.</figcaption>
+        <img src="./assets/app-ui.png" alt="Окно приложения Транскрибация с зоной перетаскивания файла" width="1200" height="1060">
+        <figcaption>Интерфейс v1.4.9: зона «Перетащите файл сюда», Источник / Результат / Модель, прогресс и результат.</figcaption>
       </figure>
     </div>
   </div>
@@ -223,8 +226,8 @@
       <h2>Скачать и установить (DMG)</h2>
       <div class="rule" aria-hidden="true"></div>
       <ol class="steps">
-        <li>Откройте <a href="https://github.com/Ovchinin/Transcription/releases">Releases</a> репозитория <strong>Transcription</strong></li>
-        <li>Скачайте <code>transcription.dmg</code> (последний релиз)</li>
+        <li>Откройте <a href="https://github.com/Ovchinin/Transcription/releases/latest">последний релиз</a> (сейчас <strong>v1.4.9</strong>)</li>
+        <li>Скачайте <code>transcription.dmg</code></li>
         <li>Откройте DMG и перетащите <strong>Транскрибация</strong> в папку <strong>Applications</strong></li>
         <li>Запустите из Applications / Launchpad</li>
         <li>При желании перетащите иконку из Applications на рабочий стол или в Dock</li>
@@ -244,12 +247,13 @@
       <h2>Что умеет</h2>
       <div class="rule" aria-hidden="true"></div>
       <ul class="features">
-        <li>Выбор видео/аудио и <strong>папки вывода</strong> на каждую запись (по умолчанию Рабочий стол; результат — <code>.txt</code>)</li>
+        <li><strong>Зона-дроп:</strong> перетащите один видео/аудиофайл в окно — путь появится в поле Источник (кнопка «Выбрать» тоже есть)</li>
+        <li>Выбор <strong>источника</strong> и <strong>папки результата</strong> на каждую запись (по умолчанию Рабочий стол; результат — <code>.txt</code>)</li>
+        <li>Модели Whisper и панель <strong>«Установленные модели»</strong>: версии, проверка обновлений, безопасное обновление</li>
         <li>«Сохранить как…»: <code>.txt</code>, <code>.md</code>, <code>.doc</code>, <code>.pdf</code>, <code>.rtf</code>, <code>.html</code></li>
         <li>Записи экрана с телефона: усиление тихого звука, смешивание дорожек, без агрессивного VAD</li>
         <li>Прогресс: процент, скорость, сколько осталось</li>
-        <li>Без лимита размера файла</li>
-        <li>Русская пунктуация в результате</li>
+        <li>Без лимита размера файла · русская пунктуация · всё локально, без облака</li>
       </ul>
     </div>
   </section>
@@ -264,6 +268,8 @@
   <footer>
     <div class="wrap">
       <a href="https://github.com/Ovchinin/Transcription">github.com/Ovchinin/Transcription</a>
+      ·
+      <a href="https://ovchinin.github.io/Transcription/">ovchinin.github.io/Transcription</a>
     </div>
   </footer>
 </body>
