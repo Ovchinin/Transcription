@@ -25,7 +25,7 @@ source .venv/bin/activate
 
 # Минимально для старта GUI; Whisper/ffmpeg приложение поставит само после согласия
 python -m pip install --upgrade pip >/dev/null
-python -m pip install "customtkinter>=5.2.2" "Pillow>=10.0.0" >/dev/null
+python -m pip install "customtkinter>=5.2.2" "Pillow>=10.0.0" "tkinterdnd2>=0.4.0" >/dev/null
 
 echo "→ Открываю приложение. Если Whisper ещё не установлен — оно само предложит бесплатную установку."
 exec python main.py "$@"

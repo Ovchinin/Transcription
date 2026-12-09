@@ -1,8 +1,9 @@
 # ТЗ / handoff: «Транскрибация» v1.4.8
 
-Документ для переноса контекста в новый чат. Описывает **текущее состояние продукта** на теге **`v1.4.8`** (репозиторий `Ovchinin/Transcription`, ветка `main`).
+Документ для переноса контекста в новый чат. Описывает продукт на теге **`v1.4.8`** (репозиторий `Ovchinin/Transcription`).  
+**Актуальный релиз с зоной-дроп:** **`v1.4.9`** — см. также `docs/drag-drop-zone.md`.
 
-**Скачать DMG:** https://github.com/Ovchinin/Transcription/releases/tag/v1.4.8  
+**Скачать DMG:** https://github.com/Ovchinin/Transcription/releases/tag/v1.4.9  
 **Лендинг:** репозиторий `Ovchinin/Ovchinin.github.io` (редирект/лендинг продукта Transcription).  
 **Имя приложения:** Транскрибация (`CFBundleIdentifier`: `io.ovchinin.transkribaciya`).
 
