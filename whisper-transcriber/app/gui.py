@@ -200,6 +200,7 @@ class WhisperApp(ctk.CTk):
         self._last_result_text = ""
         self._last_result_stem = "transcript"
         self._drop_hover = False
+        self._drop_enter_depth = 0
         self._dnd_enabled = False
 
         self._build()
@@ -815,12 +816,14 @@ class WhisperApp(ctk.CTk):
 
         try:
             TkinterDnD.require(self)
+            # tkdnd: <<DropEnter>>/<<DropLeave>>, не DragEnter/DragLeave
             targets = (self.drop_zone, self.drop_title, self.drop_hint)
             for widget in targets:
                 widget.drop_target_register(DND_FILES)
+                widget.dnd_bind("<<DropEnter>>", self._on_source_drop_enter)
+                widget.dnd_bind("<<DropPosition>>", self._on_source_drop_position)
+                widget.dnd_bind("<<DropLeave>>", self._on_source_drop_leave)
                 widget.dnd_bind("<<Drop>>", self._on_source_drop)
-                widget.dnd_bind("<<DragEnter>>", self._on_source_drag_enter)
-                widget.dnd_bind("<<DragLeave>>", self._on_source_drag_leave)
             self._dnd_enabled = True
         except Exception:
             self._dnd_enabled = False
@@ -828,15 +831,29 @@ class WhisperApp(ctk.CTk):
     def _on_drop_zone_click(self, _event=None) -> None:
         self._pick_source()
 
-    def _on_source_drag_enter(self, _event=None):
+    def _dnd_action(self, event) -> str:
+        action = getattr(event, "action", None) if event is not None else None
+        return action or "copy"
+
+    def _on_source_drop_enter(self, event=None):
+        # Счётчик: при переходе title↔hint Leave/Enter идут подряд — без мигания.
+        self._drop_enter_depth += 1
         self._set_drop_zone_hover(True)
-        return _event.action if _event is not None and hasattr(_event, "action") else None
+        # DropEnter обязан вернуть action, иначе tkdnd откажется от drop.
+        return self._dnd_action(event)
 
-    def _on_source_drag_leave(self, _event=None):
-        self._set_drop_zone_hover(False)
-        return _event.action if _event is not None and hasattr(_event, "action") else None
+    def _on_source_drop_position(self, event=None):
+        if not self._drop_hover:
+            self._set_drop_zone_hover(True)
+        return self._dnd_action(event)
 
-    def _on_source_drop(self, event) -> None:
+    def _on_source_drop_leave(self, _event=None):
+        self._drop_enter_depth = max(0, self._drop_enter_depth - 1)
+        if self._drop_enter_depth == 0:
+            self._set_drop_zone_hover(False)
+
+    def _on_source_drop(self, event) -> str:
+        self._drop_enter_depth = 0
         self._set_drop_zone_hover(False)
         if self.worker and self.worker.is_alive():
             messagebox.showinfo(
@@ -844,7 +861,7 @@ class WhisperApp(ctk.CTk):
                 "Дождитесь окончания транскрибации.",
                 parent=self,
             )
-            return
+            return "refuse_drop"
 
         raw = getattr(event, "data", "") or ""
         paths = parse_drop_paths(raw, splitlist=self.tk.splitlist)
@@ -855,8 +872,9 @@ class WhisperApp(ctk.CTk):
                 result.error or "Не удалось выбрать файл.",
                 parent=self,
             )
-            return
+            return "refuse_drop"
         self._apply_source_path(result.path)
+        return "copy"
 
     def _apply_source_path(self, path: Path) -> None:
         self.source_path = path
