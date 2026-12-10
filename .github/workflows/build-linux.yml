@@ -1,0 +1,85 @@
+name: Build Linux / Alt tarball
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "whisper-transcriber/**"
+      - ".github/workflows/build-linux.yml"
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  linux-tarball:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: whisper-transcriber
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: System deps for smoke
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-tk ffmpeg rsync
+
+      - name: Test deps
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "fpdf2>=2.7.0,<3" "Pillow>=10.0.0" "customtkinter>=5.2.2"
+
+      - name: Unit tests (без DISPLAY GUI smoke)
+        run: |
+          python -m unittest \
+            tests.test_platform_paths \
+            tests.test_installer_python \
+            tests.test_ffmpeg_tools \
+            tests.test_models_info \
+            tests.test_models_registry \
+            tests.test_punctuation_ru \
+            tests.test_source_drop \
+            tests.test_export \
+            tests.test_setup_dialog \
+            -v
+
+      - name: CLI smoke (--check without whisper still exits predictably)
+        run: |
+          python main.py --check || true
+
+      - name: Build Linux tarball
+        run: |
+          chmod +x scripts/build_linux_tarball.sh linux/run.sh linux/install_alt.sh
+          ./scripts/build_linux_tarball.sh
+
+      - name: Smoke install script into temp HOME
+        run: |
+          TMPHOME="${RUNNER_TEMP}/alt-home"
+          mkdir -p "${TMPHOME}"
+          tar -C "${RUNNER_TEMP}" -xzf dist/transcription-linux.tar.gz
+          HOME="${TMPHOME}" XDG_DATA_HOME="${TMPHOME}/.local/share" \
+            "${RUNNER_TEMP}/transcription-linux/install_alt.sh"
+          test -x "${TMPHOME}/.local/share/transkribaciya/run.sh"
+          test -f "${TMPHOME}/.local/share/applications/transkribaciya.desktop"
+
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: transcription-linux
+          path: whisper-transcriber/dist/transcription-linux.tar.gz
+
+      - name: Attach tarball to GitHub Release (on tag)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          # Только файл — текст релиза задаёт workflow macOS DMG, без перезаписи.
+          files: whisper-transcriber/dist/transcription-linux.tar.gz
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

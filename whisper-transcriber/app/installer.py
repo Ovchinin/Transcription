@@ -40,11 +40,14 @@ def python_supported(info: tuple[int, int] | None = None) -> bool:
 
 
 def python_requirement_message() -> str:
+    from .platform_paths import python_download_hint
+
     current = sys.version.split()[0]
+    hint = python_download_hint()
     return (
         f"Для Whisper нужен Python 3.10–3.13 (лучше 3.12). Сейчас: {current}.\n\n"
         "Python 3.14 пока не поддерживается: нет пакета onnxruntime.\n\n"
-        "Установите Python 3.12 с https://www.python.org/downloads/macos/\n"
+        f"Установите Python 3.12 ({hint}),\n"
         "затем полностью закройте «Транскрибация» и откройте снова — "
         "окружение пересоздастся автоматически."
     )
@@ -85,10 +88,12 @@ def _run(cmd: list[str], on_progress: ProgressCallback | None = None, label: str
         if "onnxruntime" in err.lower() and not python_supported():
             raise RuntimeError(python_requirement_message())
         if "onnxruntime" in err.lower():
+            from .platform_paths import python_download_hint
+
             raise RuntimeError(
                 "Не удалось установить onnxruntime (нужен для Whisper).\n\n"
                 "Чаще всего помогает Python 3.12 вместо 3.14.\n"
-                "Установите 3.12 с https://www.python.org/downloads/macos/ "
+                f"Установите 3.12 ({python_download_hint()}) "
                 "и перезапустите приложение.\n\n"
                 f"Детали:\n{err[-2500:]}"
             )

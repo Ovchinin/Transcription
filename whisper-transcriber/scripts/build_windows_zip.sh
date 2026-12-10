@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Сборка portable ZIP для Windows (можно запускать на Linux CI).
+# Не затрагивает DMG / macOS.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+DIST="${ROOT}/dist"
+STAGE="${DIST}/transcription-windows"
+ZIP_PATH="${DIST}/transcription-windows.zip"
+
+rm -rf "${STAGE}"
+mkdir -p "${STAGE}/app_src"
+
+cp "${ROOT}/windows/Transkribaciya.cmd" "${STAGE}/"
+cp "${ROOT}/windows/launcher.ps1" "${STAGE}/"
+cp "${ROOT}/windows/README.txt" "${STAGE}/"
+
+copy_app_src() {
+  local dest="$1"
+  if command -v rsync >/dev/null 2>&1; then
+    rsync -a \
+      --exclude '.venv' \
+      --exclude '__pycache__' \
+      --exclude 'dist' \
+      --exclude '.git' \
+      --exclude 'testdata' \
+      --exclude 'macos' \
+      --exclude 'windows' \
+      --exclude 'linux' \
+      --exclude 'scripts' \
+      --exclude 'tests' \
+      "${ROOT}/" "${dest}/"
+  else
+    python3 - <<PY
+import pathlib, shutil
+root = pathlib.Path(${ROOT@Q})
+dest = pathlib.Path(${dest@Q})
+skip = {".venv", "__pycache__", "dist", ".git", "testdata", "macos", "windows", "linux", "scripts", "tests"}
+for path in root.iterdir():
+    if path.name in skip or path.name.endswith(".pyc"):
+        continue
+    target = dest / path.name
+    if path.is_dir():
+        shutil.copytree(path, target, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".venv"))
+    else:
+        shutil.copy2(path, target)
+PY
+  fi
+}
+
+copy_app_src "${STAGE}/app_src"
+rm -rf "${STAGE}/app_src/tests"
+
+rm -f "${ZIP_PATH}"
+(
+  cd "${DIST}"
+  if command -v zip >/dev/null 2>&1; then
+    zip -r -q "transcription-windows.zip" "transcription-windows"
+  else
+    python3 - <<'PY'
+import pathlib, zipfile
+dist = pathlib.Path(".")
+stage = dist / "transcription-windows"
+zip_path = dist / "transcription-windows.zip"
+with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
+    for path in stage.rglob("*"):
+        if path.is_file():
+            zf.write(path, path.relative_to(dist).as_posix())
+print("wrote", zip_path.resolve())
+PY
+  fi
+)
+
+echo "Готово: ${ZIP_PATH}"
+ls -lh "${ZIP_PATH}"

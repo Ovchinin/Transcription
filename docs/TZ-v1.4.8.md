@@ -1,7 +1,8 @@
 # ТЗ / handoff: «Транскрибация» v1.4.8
 
 Документ для переноса контекста в новый чат. Описывает продукт на теге **`v1.4.8`** (репозиторий `Ovchinin/Transcription`).  
-**Актуальный релиз с зоной-дроп:** **`v1.4.9`** — см. также `docs/drag-drop-zone.md`.
+**Актуальный релиз с зоной-дроп:** **`v1.4.9`** — см. также `docs/drag-drop-zone.md`.  
+**Порты Windows / Alt Linux:** **`v1.5.0`** — см. `docs/TZ-v1.5.0-ports.md`, `docs/ports-windows-alt.md` (macOS DMG не заменяется).
 
 **Скачать DMG:** https://github.com/Ovchinin/Transcription/releases/tag/v1.4.9  
 **Лендинг:** репозиторий `Ovchinin/Ovchinin.github.io` (редирект/лендинг продукта Transcription).  

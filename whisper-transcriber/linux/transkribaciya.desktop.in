@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Транскрибация
+Comment=Локальная транскрибация видео и аудио (Whisper)
+Exec=@EXEC@
+Icon=@ICON@
+Terminal=false
+Categories=AudioVideo;Audio;Utility;
+StartupNotify=true

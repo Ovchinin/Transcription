@@ -1,30 +1,27 @@
 from __future__ import annotations
 
 import json
-import os
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from .platform_paths import app_support_dir, default_desktop, is_macos
+
 
 def _default_desktop() -> Path:
-    desktop = Path.home() / "Desktop"
-    if desktop.is_dir():
-        return desktop
-    # Fallback for non-macOS / localized Desktop names during development
-    return Path.home()
+    return default_desktop()
 
 
-def app_support_dir() -> Path:
-    if sys_platform_is_mac():
-        base = Path.home() / "Library" / "Application Support" / "Транскрибация"
-    else:
-        base = Path.home() / ".config" / "transkribaciya"
-    base.mkdir(parents=True, exist_ok=True)
-    return base
+# Re-export for existing imports / tests
+__all__ = [
+    "AppSettings",
+    "app_support_dir",
+    "sys_platform_is_mac",
+]
 
 
 def sys_platform_is_mac() -> bool:
-    return os.uname().sysname == "Darwin"
+    """Совместимость со старым API; на Windows os.uname недоступен."""
+    return is_macos()
 
 
 @dataclass
