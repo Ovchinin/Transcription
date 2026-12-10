@@ -64,7 +64,14 @@ jobs:
         run: |
           chmod +x scripts/build_windows_zip.sh
           ./scripts/build_windows_zip.sh
-          unzip -l dist/transcription-windows.zip | grep -E 'Transkribaciya.exe|README'
+          python - <<'PY'
+          import zipfile
+          z = zipfile.ZipFile("dist/transcription-windows.zip")
+          names = z.namelist()
+          assert any(n.endswith("Transkribaciya.exe") for n in names), names[:20]
+          assert any(n.endswith("README.txt") for n in names), names[:20]
+          print("ok:", [n for n in names if n.endswith(("Transkribaciya.exe", "README.txt"))])
+          PY
 
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
