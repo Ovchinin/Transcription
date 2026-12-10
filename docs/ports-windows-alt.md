@@ -8,8 +8,8 @@
 |------|-----|
 | **Общее** | `whisper-transcriber/app/*`, `main.py`, `requirements.txt` (faster-whisper, CustomTkinter, imageio-ffmpeg) |
 | **macOS** | `macos/`, `scripts/build_dmg.sh`, `scripts/run_mac.sh`, `.github/workflows/build-dmg.yml` → `transcription.dmg` |
-| **Windows** | `windows/`, `scripts/build_windows_zip.sh`, workflow `build-windows.yml` → `transcription-windows.zip` |
-| **Linux / Alt** | `linux/`, `scripts/build_linux_tarball.sh`, workflow `build-linux.yml` → `transcription-linux.tar.gz` |
+| **Windows** | `windows/` + `Transkribaciya.exe` (PyInstaller, иконка) в `transcription-windows.zip`; CI на `windows-latest` |
+| **Linux / Alt** | `linux/install_alt.sh` → `.desktop` + hicolor-иконки в меню и на рабочий стол; `transcription-linux.tar.gz` |
 
 Данные приложения:
 

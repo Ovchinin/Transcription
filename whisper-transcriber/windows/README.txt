@@ -6,12 +6,16 @@
 
 2. Распакуйте этот архив в любую папку.
 
-3. Запустите Transkribaciya.cmd двойным кликом.
+3. Запуск (предпочтительно):
+     Transkribaciya.exe
+   — иконка приложения; при первом запуске ярлыки появятся на рабочем
+     столе и в меню «Пуск».
+   Запасной вариант: Transkribaciya.cmd
 
-4. При первом запуске подтвердите установку Whisper + ffmpeg из приложения.
+4. Только ярлыки (без запуска GUI):
+     Transkribaciya.exe --install-shortcuts
+
+5. При первом запуске подтвердите установку Whisper + ffmpeg из приложения.
 
 Данные и логи: %LOCALAPPDATA%\Transkribaciya\
 Зона-дроп работает (tkinterdnd2), как на macOS.
-
-Системный ffmpeg не обязателен — приложение скачает через imageio-ffmpeg.
-Опционально: winget install Gyan.FFmpeg

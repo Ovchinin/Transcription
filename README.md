@@ -18,8 +18,8 @@ macOS — **`.dmg`** (без App Store). Windows и Alt Linux — **отдель
 
 3. Установка:
    - **macOS:** открыть DMG → перетащить **Транскрибация** в Applications
-   - **Windows:** Python 3.12 с [python.org](https://www.python.org/downloads/windows/) (Add to PATH) → распаковать ZIP → `Transkribaciya.cmd`
-   - **Alt Linux:** `python3` + `tkinter` + `ffmpeg` → `./install_alt.sh` (см. `linux/README.txt` в архиве)
+   - **Windows:** Python 3.12 с [python.org](https://www.python.org/downloads/windows/) (Add to PATH) → распаковать ZIP → **`Transkribaciya.exe`**
+   - **Alt Linux:** `python3` + `tkinter` + `ffmpeg` → `./install_alt.sh` (иконка в меню приложений)
 
 ## Что умеет (кратко)
 

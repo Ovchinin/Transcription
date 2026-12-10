@@ -45,9 +45,18 @@ def make_icon(size: int = 1024) -> Image.Image:
 def main() -> None:
     master = make_icon(1024)
     master.save(ROOT / "AppIcon-1024.png")
-    for s in (16, 32, 64, 128, 256, 512, 1024):
+    sizes = (16, 32, 48, 64, 128, 256, 512, 1024)
+    for s in sizes:
         master.resize((s, s), Image.Resampling.LANCZOS).save(ROOT / f"AppIcon-{s}.png")
-    print(f"Wrote icons to {ROOT}")
+
+    # Windows .ico (Pillow сам соберёт mip-уровни из sizes=)
+    ico_sizes = [(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)]
+    master.resize((256, 256), Image.Resampling.LANCZOS).save(
+        ROOT / "AppIcon.ico",
+        format="ICO",
+        sizes=ico_sizes,
+    )
+    print(f"Wrote icons (+ AppIcon.ico) to {ROOT}")
 
 
 if __name__ == "__main__":

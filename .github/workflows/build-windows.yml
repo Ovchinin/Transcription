@@ -14,23 +14,20 @@ permissions:
   contents: write
 
 jobs:
-  windows-zip:
+  unit-tests:
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: whisper-transcriber
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      - name: Test deps (без GUI smoke)
+      - name: Test deps
         run: |
           python -m pip install --upgrade pip
           python -m pip install "fpdf2>=2.7.0,<3" "Pillow>=10.0.0"
-
       - name: Unit tests (shared core)
         run: |
           python -m unittest \
@@ -44,10 +41,37 @@ jobs:
             tests.test_export \
             -v
 
-      - name: Build Windows ZIP
+  windows-zip:
+    needs: unit-tests
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: whisper-transcriber
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build Transkribaciya.exe (PyInstaller + icon)
+        shell: pwsh
+        run: |
+          ./scripts/build_windows_exe.ps1
+
+      - name: Stage ZIP with exe
+        shell: bash
         run: |
           chmod +x scripts/build_windows_zip.sh
           ./scripts/build_windows_zip.sh
+          python - <<'PY'
+          import zipfile
+          z = zipfile.ZipFile("dist/transcription-windows.zip")
+          names = z.namelist()
+          assert any(n.endswith("Transkribaciya.exe") for n in names), names[:20]
+          assert any(n.endswith("README.txt") for n in names), names[:20]
+          print("ok:", [n for n in names if n.endswith(("Transkribaciya.exe", "README.txt"))])
+          PY
 
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
@@ -59,7 +83,6 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          # Только файл — текст релиза задаёт workflow macOS DMG, без перезаписи.
           files: whisper-transcriber/dist/transcription-windows.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

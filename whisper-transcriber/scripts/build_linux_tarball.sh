@@ -31,10 +31,10 @@ if command -v rsync >/dev/null 2>&1; then
     --exclude 'tests' \
     "${ROOT}/" "${STAGE}/app_src/"
 else
-  python3 - <<PY
-import pathlib, shutil
-root = pathlib.Path(${ROOT@Q})
-dest = pathlib.Path(${STAGE@Q}) / "app_src"
+  COPY_ROOT="${ROOT}" COPY_DEST="${STAGE}/app_src" python3 - <<'PY'
+import os, pathlib, shutil
+root = pathlib.Path(os.environ["COPY_ROOT"])
+dest = pathlib.Path(os.environ["COPY_DEST"])
 skip = {".venv", "__pycache__", "dist", ".git", "testdata", "macos", "windows", "linux", "scripts", "tests"}
 for path in root.iterdir():
     if path.name in skip:
