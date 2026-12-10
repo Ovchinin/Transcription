@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Сборка portable ZIP для Windows (можно запускать на Linux CI).
+# Сборка portable ZIP для Windows.
+# Если рядом есть dist/Transkribaciya.exe (с Windows CI) — кладёт его в архив.
 # Не затрагивает DMG / macOS.
 set -euo pipefail
 
@@ -7,6 +8,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DIST="${ROOT}/dist"
 STAGE="${DIST}/transcription-windows"
 ZIP_PATH="${DIST}/transcription-windows.zip"
+EXE_SRC="${TRANSKRIBACIYA_EXE:-${DIST}/Transkribaciya.exe}"
 
 rm -rf "${STAGE}"
 mkdir -p "${STAGE}/app_src"
@@ -14,6 +16,21 @@ mkdir -p "${STAGE}/app_src"
 cp "${ROOT}/windows/Transkribaciya.cmd" "${STAGE}/"
 cp "${ROOT}/windows/launcher.ps1" "${STAGE}/"
 cp "${ROOT}/windows/README.txt" "${STAGE}/"
+cp "${ROOT}/windows/native_launcher.py" "${STAGE}/" 2>/dev/null || true
+
+if [[ -f "${EXE_SRC}" ]]; then
+  cp "${EXE_SRC}" "${STAGE}/Transkribaciya.exe"
+  echo "→ Включён Transkribaciya.exe ($(wc -c < "${EXE_SRC}" | tr -d ' ') bytes)"
+else
+  echo "→ Transkribaciya.exe нет — ZIP только с .cmd/.ps1 (собери exe на Windows CI)"
+fi
+
+# Иконка для ярлыков / справки
+if [[ -f "${ROOT}/resources/AppIcon.ico" ]]; then
+  mkdir -p "${STAGE}/resources"
+  cp "${ROOT}/resources/AppIcon.ico" "${STAGE}/resources/"
+  cp "${ROOT}/resources/AppIcon-256.png" "${STAGE}/resources/" 2>/dev/null || true
+fi
 
 copy_app_src() {
   local dest="$1"

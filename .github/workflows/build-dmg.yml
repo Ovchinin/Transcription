@@ -55,11 +55,13 @@ jobs:
             Системные настройки → Конфиденциальность и безопасность → Всё равно открыть.
 
             ## Windows
-            Скачайте `transcription-windows.zip` (собирается workflow **Build Windows ZIP**).
-            Нужен Python 3.12 с python.org (Add to PATH) → распаковать → `Transkribaciya.cmd`.
+            Скачайте `transcription-windows.zip` (workflow **Build Windows ZIP**).
+            Нужен Python 3.12 с python.org (Add to PATH) → распаковать → **`Transkribaciya.exe`**
+            (ярлыки на рабочий стол и в меню Пуск создаются при первом запуске).
 
             ## Linux / Alt Linux
             Скачайте `transcription-linux.tar.gz` (workflow **Build Linux / Alt tarball**).
-            Установите python3+tkinter+ffmpeg → `./install_alt.sh` или `./run.sh`.
+            Установите python3+tkinter+ffmpeg → `./install_alt.sh`
+            (иконка в меню приложений и ярлык на рабочий стол).
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -2,9 +2,11 @@
 Type=Application
 Version=1.0
 Name=Транскрибация
+GenericName=Transcription
 Comment=Локальная транскрибация видео и аудио (Whisper)
 Exec=@EXEC@
-Icon=@ICON@
+Icon=transkribaciya
 Terminal=false
 Categories=AudioVideo;Audio;Utility;
+Keywords=whisper;transcription;видео;аудио;текст;
 StartupNotify=true

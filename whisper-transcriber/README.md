@@ -12,10 +12,10 @@
 | ОС | Файл | Как поставить |
 |----|------|----------------|
 | **macOS** | `transcription.dmg` | Открыть DMG → перетащить **Транскрибация** в Applications |
-| **Windows** | `transcription-windows.zip` | Python 3.12 (PATH) → распаковать → `Transkribaciya.cmd` |
-| **Alt / Linux** | `transcription-linux.tar.gz` | python3+tkinter+ffmpeg → `./install_alt.sh` или `./run.sh` |
+| **Windows** | `transcription-windows.zip` | Python 3.12 (PATH) → распаковать → **`Transkribaciya.exe`** (иконка; ярлыки на стол/Пуск) |
+| **Alt / Linux** | `transcription-linux.tar.gz` | python3+tkinter+ffmpeg → `./install_alt.sh` (меню + иконка) |
 
-Актуальная версия ядра: **v1.5.0** (порты; macOS-приложение совместимо с путём v1.4.9).
+Актуальная версия ядра: **v1.5.1**.
 
 При первом запуске приложение само предложит **бесплатно установить Whisper** после подтверждения.
 

@@ -54,6 +54,12 @@ jobs:
         run: |
           python main.py --check || true
 
+      - name: Generate icons (48px + Windows .ico for resources)
+        run: |
+          python resources/generate_icon.py
+          test -f resources/AppIcon-48.png
+          test -f resources/AppIcon.ico
+
       - name: Build Linux tarball
         run: |
           chmod +x scripts/build_linux_tarball.sh linux/run.sh linux/install_alt.sh
@@ -62,12 +68,16 @@ jobs:
       - name: Smoke install script into temp HOME
         run: |
           TMPHOME="${RUNNER_TEMP}/alt-home"
-          mkdir -p "${TMPHOME}"
+          mkdir -p "${TMPHOME}/Desktop"
+          rm -rf "${RUNNER_TEMP}/transcription-linux"
           tar -C "${RUNNER_TEMP}" -xzf dist/transcription-linux.tar.gz
-          HOME="${TMPHOME}" XDG_DATA_HOME="${TMPHOME}/.local/share" \
+          HOME="${TMPHOME}" XDG_DATA_HOME="${TMPHOME}/.local/share" XDG_DESKTOP_DIR="${TMPHOME}/Desktop" \
             "${RUNNER_TEMP}/transcription-linux/install_alt.sh"
           test -x "${TMPHOME}/.local/share/transkribaciya/run.sh"
           test -f "${TMPHOME}/.local/share/applications/transkribaciya.desktop"
+          grep -q 'Icon=transkribaciya' "${TMPHOME}/.local/share/applications/transkribaciya.desktop"
+          test -f "${TMPHOME}/.local/share/icons/hicolor/256x256/apps/transkribaciya.png"
+          test -f "${TMPHOME}/Desktop/transkribaciya.desktop"
 
       - name: Upload Linux artifact
         uses: actions/upload-artifact@v4
