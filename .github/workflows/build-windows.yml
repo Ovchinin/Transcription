@@ -2,6 +2,10 @@ name: Build Windows ZIP
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - "whisper-transcriber/**"
+      - ".github/workflows/build-windows.yml"
   push:
     tags:
       - "v*"
