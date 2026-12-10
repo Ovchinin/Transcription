@@ -34,7 +34,8 @@ fi
 
 copy_app_src() {
   local dest="$1"
-  if command -v rsync >/dev/null 2>&1; then
+  # На Windows CI rsync часто нет; пути передаём через env (не ${var@Q} — ломает Git Bash).
+  if command -v rsync >/dev/null 2>&1 && [[ "$(uname -s)" != MINGW* && "$(uname -s)" != MSYS* && "$(uname -s)" != CYGWIN* ]]; then
     rsync -a \
       --exclude '.venv' \
       --exclude '__pycache__' \
@@ -48,10 +49,10 @@ copy_app_src() {
       --exclude 'tests' \
       "${ROOT}/" "${dest}/"
   else
-    python3 - <<PY
-import pathlib, shutil
-root = pathlib.Path(${ROOT@Q})
-dest = pathlib.Path(${dest@Q})
+    COPY_ROOT="${ROOT}" COPY_DEST="${dest}" python3 - <<'PY'
+import os, pathlib, shutil
+root = pathlib.Path(os.environ["COPY_ROOT"])
+dest = pathlib.Path(os.environ["COPY_DEST"])
 skip = {".venv", "__pycache__", "dist", ".git", "testdata", "macos", "windows", "linux", "scripts", "tests"}
 for path in root.iterdir():
     if path.name in skip or path.name.endswith(".pyc"):
