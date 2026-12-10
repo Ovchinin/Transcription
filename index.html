@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Транскрибация — видео → текст на Mac</title>
-  <meta name="description" content="macOS-приложение: видео и аудио → читаемый русский текст. Локальный Whisper, перетаскивание файла в зону, установка через DMG без App Store.">
+  <title>Транскрибация — видео → текст</title>
+  <meta name="description" content="Видео и аудио → читаемый русский текст. Локальный Whisper на macOS, Windows и Alt Linux. Зона-дроп, установка без облака.">
   <link rel="icon" href="./assets/app-icon.png" type="image/png">
   <style>
     :root {
@@ -201,14 +201,14 @@
         <h1>Транскрибация</h1>
       </div>
       <p class="lead">
-        macOS-приложение: <strong>видео и аудио → читаемый русский текст</strong> (локальный Whisper).
-        Перетащите файл в зону или выберите кнопкой. Установка через <strong>.dmg</strong> — <strong>без App Store</strong>.
+        <strong>Видео и аудио → читаемый русский текст</strong> (локальный Whisper).
+        Перетащите файл в зону или выберите кнопкой. На Mac — через <strong>.dmg</strong> без App Store; также есть сборки для Windows и Alt Linux.
       </p>
       <div class="cta-row">
-        <a class="btn" href="https://github.com/Ovchinin/Transcription/releases/latest">Скачать transcription.dmg</a>
+        <a class="btn" href="https://github.com/Ovchinin/Transcription/releases/latest">Скачать релиз</a>
         <a class="link-quiet" href="https://github.com/Ovchinin/Transcription">Репозиторий на GitHub</a>
       </div>
-      <p class="ver">Актуальная версия: <strong>v1.4.9</strong></p>
+      <p class="ver">Актуальная версия: <strong>v1.5.0</strong> (macOS DMG · Windows ZIP · Linux/Alt tar.gz)</p>
     </div>
   </header>
 
@@ -216,21 +216,20 @@
     <div class="wrap">
       <figure>
         <img src="./assets/app-ui.png" alt="Окно приложения Транскрибация с зоной перетаскивания файла" width="1200" height="1060">
-        <figcaption>Интерфейс v1.4.9: зона «Перетащите файл сюда», Источник / Результат / Модель, прогресс и результат.</figcaption>
+        <figcaption>Интерфейс: зона «Перетащите файл сюда», Источник / Результат / Модель, прогресс и результат.</figcaption>
       </figure>
     </div>
   </div>
 
   <section class="block" id="install">
     <div class="wrap">
-      <h2>Скачать и установить (DMG)</h2>
+      <h2>Скачать и установить</h2>
       <div class="rule" aria-hidden="true"></div>
       <ol class="steps">
-        <li>Откройте <a href="https://github.com/Ovchinin/Transcription/releases/latest">последний релиз</a> (сейчас <strong>v1.4.9</strong>)</li>
-        <li>Скачайте <code>transcription.dmg</code></li>
-        <li>Откройте DMG и перетащите <strong>Транскрибация</strong> в папку <strong>Applications</strong></li>
-        <li>Запустите из Applications / Launchpad</li>
-        <li>При желании перетащите иконку из Applications на рабочий стол или в Dock</li>
+        <li>Откройте <a href="https://github.com/Ovchinin/Transcription/releases/latest">последний релиз</a> (сейчас <strong>v1.5.0</strong>)</li>
+        <li><strong>macOS:</strong> скачайте <code>transcription.dmg</code> → перетащите <strong>Транскрибация</strong> в <strong>Applications</strong></li>
+        <li><strong>Windows:</strong> скачайте <code>transcription-windows.zip</code>, установите Python 3.12 (Add to PATH), запустите <code>Transkribaciya.cmd</code></li>
+        <li><strong>Alt / Linux:</strong> скачайте <code>transcription-linux.tar.gz</code>, поставьте python3+tkinter+ffmpeg, выполните <code>./install_alt.sh</code></li>
       </ol>
       <p class="note">
         При первом запуске приложение само предложит <strong>бесплатно установить Whisper</strong> из себя (после вашего подтверждения).
@@ -260,8 +259,8 @@
 
   <div class="bottom-cta">
     <div class="wrap">
-      <p>Готово к установке на macOS 12+</p>
-      <a class="btn" href="https://github.com/Ovchinin/Transcription/releases/latest">Скачать transcription.dmg</a>
+      <p>Готово к установке на macOS 12+, Windows 10+ и Alt Linux</p>
+      <a class="btn" href="https://github.com/Ovchinin/Transcription/releases/latest">Скачать релиз</a>
     </div>
   </div>
 

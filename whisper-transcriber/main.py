@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Точка входа Whisper Транскрибер (macOS / desktop)."""
+"""Точка входа «Транскрибация» (macOS / Windows / Linux)."""
 
 from __future__ import annotations
 

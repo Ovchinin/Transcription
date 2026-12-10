@@ -43,7 +43,8 @@ jobs:
           files: whisper-transcriber/dist/transcription.dmg
           name: Транскрибация ${{ github.ref_name }}
           body: |
-            Установщик macOS (`.dmg`), без App Store.
+            ## macOS
+            Установщик (`.dmg`), без App Store.
 
             1. Скачайте `transcription.dmg`
             2. Откройте и перетащите **Транскрибация** в **Applications**
@@ -52,5 +53,13 @@ jobs:
 
             Если macOS пишет, что приложение из неизвестного источника:
             Системные настройки → Конфиденциальность и безопасность → Всё равно открыть.
+
+            ## Windows
+            Скачайте `transcription-windows.zip` (собирается workflow **Build Windows ZIP**).
+            Нужен Python 3.12 с python.org (Add to PATH) → распаковать → `Transkribaciya.cmd`.
+
+            ## Linux / Alt Linux
+            Скачайте `transcription-linux.tar.gz` (workflow **Build Linux / Alt tarball**).
+            Установите python3+tkinter+ffmpeg → `./install_alt.sh` или `./run.sh`.
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

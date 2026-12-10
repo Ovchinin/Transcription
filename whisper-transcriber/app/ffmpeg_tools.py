@@ -23,7 +23,8 @@ def bundled_bin_dir() -> Path:
 
 
 def bundled_ffmpeg_path() -> Path:
-    return bundled_bin_dir() / "ffmpeg"
+    name = "ffmpeg.exe" if platform.system() == "Windows" else "ffmpeg"
+    return bundled_bin_dir() / name
 
 
 def find_ffmpeg() -> str | None:
@@ -48,11 +49,18 @@ def find_ffmpeg() -> str | None:
     return None
 
 
-def _mac_arch() -> str:
+def _host_arch() -> str:
     machine = platform.machine().lower()
     if machine in {"arm64", "aarch64"}:
         return "arm64"
-    return "x86_64"
+    if machine in {"x86_64", "amd64"}:
+        return "x86_64"
+    return machine or "unknown"
+
+
+def _mac_arch() -> str:
+    """Совместимость со старым именем; то же, что _host_arch()."""
+    return _host_arch()
 
 
 def _download(url: str, dest: Path) -> None:
@@ -124,16 +132,29 @@ def ensure_ffmpeg(on_progress=None) -> str:
     except Exception as exc:  # noqa: BLE001
         errors.append(f"imageio-ffmpeg: {exc}")
 
-    if platform.system() == "Darwin":
+    system = platform.system()
+    if system == "Darwin":
         try:
             return _install_from_evermeet()
         except Exception as exc:  # noqa: BLE001
             errors.append(f"evermeet.cx: {exc}")
+    elif system == "Windows":
+        try:
+            return _install_from_imageio()
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"imageio-ffmpeg (retry): {exc}")
+    elif system == "Linux":
+        # На Alt/других Linux обычно ставят системный ffmpeg (пакет ffmpeg).
+        errors.append(
+            "Установите системный пакет ffmpeg "
+            "(Alt Linux: `su - -c 'apt-get install ffmpeg'`) "
+            "или дождитесь скачивания через imageio-ffmpeg."
+        )
 
     raise RuntimeError(
         "Не удалось автоматически скачать ffmpeg.\n"
         + "\n".join(errors)
-        + f"\nАрхитектура: {_mac_arch()}"
+        + f"\nАрхитектура: {_host_arch()}"
     )
 
 
